@@ -1,5 +1,6 @@
 "use client";
 
+import Footer from "@/components/footer";
 import CtrlButton from "@/components/timer/button";
 
 export default function Home() {
@@ -15,6 +16,7 @@ export default function Home() {
         <CtrlButton text="start" shortcut="ctrl+spc" action={() => {}} />
         <CtrlButton text="reset" shortcut="ctrl+s" action={() => {}} />
       </div>
+      <Footer />
     </main>
   );
 }

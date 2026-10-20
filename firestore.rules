@@ -1,0 +1,257 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isString(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max;
+    }
+
+    function isEnum(value, allowed) {
+      return value in allowed;
+    }
+
+    function isTimestampOrNull(value) {
+      return value == null || value is timestamp;
+    }
+
+    function isNonNegativeInt(value) {
+      return value is int && value >= 0;
+    }
+
+    function validDeletedAt(data) {
+      return !('deletedAt' in data) || isTimestampOrNull(data.deletedAt);
+    }
+
+    function validProjectIds(data) {
+      return !('projectId' in data) || isString(data.projectId, 1, 128);
+    }
+
+    function validTagIds(data, max) {
+      return !('tagIds' in data) || (data.tagIds is list && data.tagIds.size() <= max);
+    }
+
+    function validBookIds(data, max) {
+      return !('bookIds' in data) || (data.bookIds is list && data.bookIds.size() <= max);
+    }
+
+    function validCategoryIds(data, max) {
+      return !('categoryIds' in data) || (data.categoryIds is list && data.categoryIds.size() <= max);
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['name', 'timezone', 'weekStart', 'createdAt'])
+        && isString(request.resource.data.name, 1, 32)
+        && isString(request.resource.data.timezone, 1, 64)
+        && isEnum(request.resource.data.weekStart, ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'])
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['name', 'timezone', 'weekStart', 'createdAt'])
+        && isString(request.resource.data.name, 1, 32)
+        && isString(request.resource.data.timezone, 1, 64)
+        && isEnum(request.resource.data.weekStart, ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'])
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+    }
+
+    match /users/{uid}/categories/{id} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['name', 'createdAt', 'modifiedAt', 'deletedAt'])
+        && isString(request.resource.data.name, 1, 32)
+        && validDeletedAt(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.modifiedAt == request.time;
+      allow update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['name', 'createdAt', 'modifiedAt', 'deletedAt'])
+        && isString(request.resource.data.name, 1, 32)
+        && validDeletedAt(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.modifiedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /users/{uid}/tags/{id} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'name', 'categoryId', 'color', 'billable', 'billingRate',
+          'createdAt', 'modifiedAt', 'deletedAt'
+        ])
+        && isString(request.resource.data.name, 1, 32)
+        && (!('categoryId' in request.resource.data) || isString(request.resource.data.categoryId, 1, 128))
+        && (!('color' in request.resource.data) || (request.resource.data.color is string && request.resource.data.color.matches('^#[0-9A-Fa-f]{6}$')))
+        && request.resource.data.billable is bool
+        && (!('billingRate' in request.resource.data) || isNonNegativeInt(request.resource.data.billingRate))
+        && validDeletedAt(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.modifiedAt == request.time;
+      allow update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'name', 'categoryId', 'color', 'billable', 'billingRate',
+          'createdAt', 'modifiedAt', 'deletedAt'
+        ])
+        && isString(request.resource.data.name, 1, 32)
+        && (!('categoryId' in request.resource.data) || isString(request.resource.data.categoryId, 1, 128))
+        && (!('color' in request.resource.data) || (request.resource.data.color is string && request.resource.data.color.matches('^#[0-9A-Fa-f]{6}$')))
+        && request.resource.data.billable is bool
+        && (!('billingRate' in request.resource.data) || isNonNegativeInt(request.resource.data.billingRate))
+        && validDeletedAt(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.modifiedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /users/{uid}/books/{id} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['name', 'authors', 'createdAt', 'modifiedAt', 'deletedAt'])
+        && isString(request.resource.data.name, 1, 64)
+        && request.resource.data.authors is list
+        && request.resource.data.authors.size() <= 10
+        && validDeletedAt(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.modifiedAt == request.time;
+      allow update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['name', 'authors', 'createdAt', 'modifiedAt', 'deletedAt'])
+        && isString(request.resource.data.name, 1, 64)
+        && request.resource.data.authors is list
+        && request.resource.data.authors.size() <= 10
+        && validDeletedAt(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.modifiedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /users/{uid}/projects/{id} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'name', 'estimateSec', 'spentSec', 'createdAt', 'modifiedAt', 'deletedAt'
+        ])
+        && isString(request.resource.data.name, 1, 64)
+        && (!('estimateSec' in request.resource.data) || isNonNegativeInt(request.resource.data.estimateSec))
+        && isNonNegativeInt(request.resource.data.spentSec)
+        && validDeletedAt(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.modifiedAt == request.time;
+      allow update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'name', 'estimateSec', 'spentSec', 'createdAt', 'modifiedAt', 'deletedAt'
+        ])
+        && isString(request.resource.data.name, 1, 64)
+        && (!('estimateSec' in request.resource.data) || isNonNegativeInt(request.resource.data.estimateSec))
+        && isNonNegativeInt(request.resource.data.spentSec)
+        && validDeletedAt(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.modifiedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /users/{uid}/goals/{id} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'period', 'targetSec', 'tagIds', 'categoryIds', 'bookIds',
+          'createdAt', 'modifiedAt', 'deletedAt'
+        ])
+        && isEnum(request.resource.data.period, ['daily', 'weekly', 'monthly'])
+        && isNonNegativeInt(request.resource.data.targetSec)
+        && validTagIds(request.resource.data, 2)
+        && validCategoryIds(request.resource.data, 2)
+        && validBookIds(request.resource.data, 2)
+        && validDeletedAt(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.modifiedAt == request.time;
+      allow update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'period', 'targetSec', 'tagIds', 'categoryIds', 'bookIds',
+          'createdAt', 'modifiedAt', 'deletedAt'
+        ])
+        && isEnum(request.resource.data.period, ['daily', 'weekly', 'monthly'])
+        && isNonNegativeInt(request.resource.data.targetSec)
+        && validTagIds(request.resource.data, 2)
+        && validCategoryIds(request.resource.data, 2)
+        && validBookIds(request.resource.data, 2)
+        && validDeletedAt(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.modifiedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /users/{uid}/sessions/{id} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'startedAt', 'endedAt', 'durationSec', 'counted', 'tagIds',
+          'categoryIds', 'bookIds', 'projectId', 'billingRateSnapshot',
+          'note', 'createdAt', 'modifiedAt', 'deletedAt'
+        ])
+        && request.resource.data.startedAt is timestamp
+        && request.resource.data.endedAt is timestamp
+        && request.resource.data.endedAt >= request.resource.data.startedAt
+        && request.resource.data.durationSec is int
+        && request.resource.data.durationSec * 1000 ==
+          request.resource.data.endedAt.toMillis() - request.resource.data.startedAt.toMillis()
+        && request.resource.data.counted is bool
+        && request.resource.data.counted == (request.resource.data.durationSec >= 60)
+        && validTagIds(request.resource.data, 2)
+        && validCategoryIds(request.resource.data, 2)
+        && validBookIds(request.resource.data, 4)
+        && validProjectIds(request.resource.data)
+        && (!('billingRateSnapshot' in request.resource.data) || isNonNegativeInt(request.resource.data.billingRateSnapshot))
+        && (!('note' in request.resource.data) || isString(request.resource.data.note, 0, 2000))
+        && validDeletedAt(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.modifiedAt == request.time;
+      allow update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'startedAt', 'endedAt', 'durationSec', 'counted', 'tagIds',
+          'categoryIds', 'bookIds', 'projectId', 'billingRateSnapshot',
+          'note', 'createdAt', 'modifiedAt', 'deletedAt'
+        ])
+        && request.resource.data.startedAt is timestamp
+        && request.resource.data.endedAt is timestamp
+        && request.resource.data.endedAt >= request.resource.data.startedAt
+        && request.resource.data.durationSec is int
+        && request.resource.data.durationSec * 1000 ==
+          request.resource.data.endedAt.toMillis() - request.resource.data.startedAt.toMillis()
+        && request.resource.data.counted is bool
+        && request.resource.data.counted == (request.resource.data.durationSec >= 60)
+        && validTagIds(request.resource.data, 2)
+        && validCategoryIds(request.resource.data, 2)
+        && validBookIds(request.resource.data, 4)
+        && validProjectIds(request.resource.data)
+        && (!('billingRateSnapshot' in request.resource.data) || isNonNegativeInt(request.resource.data.billingRateSnapshot))
+        && (!('note' in request.resource.data) || isString(request.resource.data.note, 0, 2000))
+        && validDeletedAt(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.modifiedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /users/{uid}/state/activeTimer {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'startedAt', 'tagIds', 'bookIds', 'projectId', 'pausedAt', 'pausedTotalSec'
+        ])
+        && request.resource.data.startedAt is timestamp
+        && validTagIds(request.resource.data, 2)
+        && validBookIds(request.resource.data, 4)
+        && validProjectIds(request.resource.data)
+        && (!('pausedAt' in request.resource.data) || request.resource.data.pausedAt is timestamp)
+        && isNonNegativeInt(request.resource.data.pausedTotalSec);
+      allow delete: if isOwner(uid);
+    }
+  }
+}

@@ -29,18 +29,21 @@ const Dropdown = ({
   links,
   buttons,
   active,
+  className,
 }: {
   name: ReactNode;
   links?: DropdownLink[];
   buttons?: DropdownButton[];
   active?: boolean;
+  className?: string;
 }) => {
   const pathname = usePathname();
 
   return (
     <Menu>
       <MenuButton
-        className={cn(itemClassName, active && activeClassName)}
+        type="button"
+        className={cn(itemClassName, active && activeClassName, className)}
         style={itemStyle()}
       >
         <span className="inline-flex items-center gap-1">
@@ -49,7 +52,7 @@ const Dropdown = ({
       </MenuButton>
       <MenuItems
         anchor="bottom"
-        className="z-50 mt-1 flex min-w-40 flex-col rounded-none border border-foreground/20 bg-background p-1 text-foreground shadow-md focus:outline-none"
+        className="z-50 mt-1 flex max-h-60 min-w-40 flex-col overflow-y-auto rounded-none border border-foreground/20 bg-background p-1 text-foreground shadow-md focus:outline-none"
       >
         {links?.map((link) => {
           const active =
