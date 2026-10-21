@@ -6,11 +6,7 @@ import {
   wasCompletedLate,
   type Project,
 } from "@/lib/managers/project";
-import {
-  formatDateInTimezone,
-  formatDeadlineDate,
-  relativeDays,
-} from "@/lib/format";
+import { formatDateInTimezone, relativeDays } from "@/lib/format";
 
 type DeadlineLabelProps = {
   project: Project;
@@ -38,16 +34,21 @@ const DeadlineLabel = ({ project, timezone }: DeadlineLabelProps) => {
 
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs uppercase">
-      <span className={cn(overdue && "bg-foreground px-1 text-background")}>
+      <span
+        className={cn(
+          "whitespace-nowrap",
+          overdue && "bg-foreground px-1 text-background",
+        )}
+      >
         {label}
       </span>
       {late ? (
-        <span className="border border-foreground/40 px-1 text-foreground/70">
+        <span className="border border-foreground/40 px-1 whitespace-nowrap text-foreground/70">
           late
         </span>
       ) : null}
-      <span className="text-foreground/50 normal-case">
-        {formatDeadlineDate(project.deadline)}
+      <span className="whitespace-nowrap text-foreground/50 normal-case">
+        {project.deadline}
       </span>
     </div>
   );

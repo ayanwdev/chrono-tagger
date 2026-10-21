@@ -14,19 +14,24 @@ export const focusRing =
   "focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-foreground";
 
 export const primaryButtonClassName = cn(
-  "inline-flex cursor-pointer items-center bg-zinc-800 px-2 py-1 text-zinc-100 uppercase hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50",
+  "inline-flex min-h-11 cursor-pointer items-center bg-zinc-800 px-2 py-1 text-zinc-100 uppercase hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50 md:min-h-0",
   focusRing,
 );
 
 export const quietButtonClassName = cn(
-  "inline-flex cursor-pointer items-center px-2 py-1 text-foreground uppercase hover:bg-foreground hover:text-background",
+  "inline-flex min-h-11 cursor-pointer items-center px-2 py-1 text-foreground uppercase hover:bg-foreground hover:text-background md:min-h-0",
   focusRing,
 );
 
 export const inputClassName = cn(
-  "w-full border border-foreground/20 bg-transparent p-2 placeholder:text-foreground/40 focus:border-foreground/60",
+  "min-h-11 w-full border border-foreground/20 bg-transparent p-2 text-base placeholder:text-foreground/40 focus:border-foreground/60 md:min-h-0",
   focusRing,
 );
+
+export const dialogFooterClassName =
+  "sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-1 border-t border-foreground/20 bg-background px-4 py-2 md:static md:mx-0 md:mb-0 md:flex-wrap md:justify-end md:border-0 md:bg-transparent md:p-0";
+
+export const dialogButtonClassName = "flex-1 justify-center md:flex-none";
 
 export const labelClassName =
   "text-xs tracking-wide text-foreground/60 uppercase";
@@ -108,7 +113,7 @@ export const Modal = ({
           <div className="fixed inset-0 bg-black/70" aria-hidden="true" />
         </TransitionChild>
         <div className="fixed inset-0 overflow-y-auto">
-          <div className="flex min-h-full items-center justify-center p-4">
+          <div className="flex min-h-full items-center justify-center p-2 md:p-4">
             <TransitionChild
               as={Fragment}
               enter="duration-150 ease-out"
@@ -120,7 +125,7 @@ export const Modal = ({
             >
               <DialogPanel
                 className={cn(
-                  "w-full max-w-lg border border-foreground/30 bg-background p-4 text-foreground",
+                  "max-h-[calc(100dvh-1rem)] w-full max-w-lg overflow-y-auto border border-foreground/30 bg-background p-4 text-foreground md:max-h-[calc(100dvh-2rem)]",
                   className,
                 )}
               >

@@ -1,6 +1,7 @@
 "use client";
 
 import { useTheme } from "next-themes";
+import { cn } from "cn";
 import { useMemo, useState, type FormEvent, type KeyboardEvent } from "react";
 import KbdShortcut from "@/components/shortcut";
 import {
@@ -18,6 +19,8 @@ import {
   ErrorBanner,
   FieldError,
   Modal,
+  dialogButtonClassName,
+  dialogFooterClassName,
   fieldClassName,
   inputClassName,
   labelClassName,
@@ -295,19 +298,19 @@ const ProjectForm = ({
             />
           </div>
 
-          <div className="flex flex-wrap justify-end gap-1">
+          <div className={dialogFooterClassName}>
             <button
               type="button"
               onClick={close}
               disabled={pending}
-              className={quietButtonClassName}
+              className={cn(quietButtonClassName, dialogButtonClassName)}
             >
               cancel <KbdShortcut text="esc" />
             </button>
             <button
               type="submit"
               disabled={pending || (project !== null && !dirty)}
-              className={primaryButtonClassName}
+              className={cn(primaryButtonClassName, dialogButtonClassName)}
             >
               {pending ? "saving..." : "save"}
               <KbdShortcut text="ctrl+enter" />

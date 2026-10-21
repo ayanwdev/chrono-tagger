@@ -12,6 +12,7 @@ import {
 import { cn } from "cn";
 import { useState, type FormEvent, type KeyboardEvent } from "react";
 import Down from "@/components/icons/down";
+import KbdShortcut from "@/components/shortcut";
 import type { Category } from "@/lib/managers/category";
 import { TagError, type Tag, type TagManager } from "@/lib/managers/tag";
 import ColorPicker from "./ColorPicker";
@@ -19,6 +20,8 @@ import {
   ErrorBanner,
   FieldError,
   Modal,
+  dialogButtonClassName,
+  dialogFooterClassName,
   fieldClassName,
   focusRing,
   inputClassName,
@@ -232,7 +235,9 @@ const TagForm = ({
                   focusRing,
                 )}
               >
-                <span className="truncate">{selectedCategory.name}</span>
+                <span className="truncate" title={selectedCategory.name}>
+                  {selectedCategory.name}
+                </span>
                 <Down />
               </ListboxButton>
               <ListboxOptions
@@ -245,7 +250,7 @@ const TagForm = ({
                     value={option.id}
                     className={({ focus, selected }) =>
                       cn(
-                        "cursor-pointer p-1 px-2 uppercase",
+                        "cursor-pointer p-1 px-2 whitespace-nowrap uppercase",
                         focus && "bg-foreground text-background",
                         selected && !focus && "bg-foreground/10",
                       )
@@ -336,7 +341,7 @@ const TagForm = ({
                   }}
                   placeholder="12.50"
                   aria-invalid={!!fieldErrors.billingRate}
-                  className={inputClassName}
+                  className={cn(inputClassName, "min-w-0 flex-1")}
                 />
                 <span className="flex items-center border border-foreground/20 px-2 text-xs text-foreground/60">
                   /H
@@ -346,22 +351,22 @@ const TagForm = ({
             </div>
           ) : null}
 
-          <div className="flex flex-wrap justify-end gap-1">
+          <div className={dialogFooterClassName}>
             <button
               type="button"
               onClick={close}
               disabled={pending}
-              className={quietButtonClassName}
+              className={cn(quietButtonClassName, dialogButtonClassName)}
             >
-              cancel <span className="ml-2 text-zinc-400">[esc]</span>
+              cancel <KbdShortcut text="esc" />
             </button>
             <button
               type="submit"
               disabled={pending}
-              className={primaryButtonClassName}
+              className={cn(primaryButtonClassName, dialogButtonClassName)}
             >
               {pending ? "saving..." : "save"}
-              <span className="ml-2 text-zinc-400">[ctrl+enter]</span>
+              <KbdShortcut text="ctrl+enter" />
             </button>
           </div>
         </form>

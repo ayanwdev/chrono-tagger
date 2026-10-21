@@ -75,7 +75,7 @@ const ColorPicker = ({
               required ? "Color hex value" : "Optional color hex value"
             }
             aria-invalid={!!error}
-            className={inputClassName}
+            className={cn(inputClassName, "min-w-0 flex-1")}
           />
         </div>
         {required ? (

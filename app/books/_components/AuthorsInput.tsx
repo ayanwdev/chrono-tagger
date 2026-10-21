@@ -2,6 +2,7 @@
 
 import { cn } from "cn";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import KbdShortcut from "@/components/shortcut";
 import {
   FieldError,
   inputClassName,
@@ -126,7 +127,7 @@ const AuthorsInput = ({
             "10/10"
           ) : (
             <>
-              add author <span className="ml-2 text-zinc-400">[enter]</span>
+              add author <KbdShortcut text="enter" />
             </>
           )}
         </button>
@@ -147,7 +148,7 @@ const AuthorsInput = ({
               onKeyDown={(event) => handleKeyDown(event, index)}
               placeholder={`AUTHOR ${index + 1}`}
               aria-label={`Author ${index + 1}`}
-              className={inputClassName}
+              className={cn(inputClassName, "min-w-0 flex-1")}
             />
             {authors.length > 1 ? (
               <button

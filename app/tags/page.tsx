@@ -174,7 +174,7 @@ export default function Tags() {
 
   if (!uid) {
     return (
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col p-4 pt-16 pb-24">
+      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-3 pt-16 pb-24 md:px-6">
         <LoadingText />
       </main>
     );
@@ -190,14 +190,16 @@ export default function Tags() {
       : `${categoryTagCount} TAGS USE THIS CATEGORY. THEY WILL SHOW AS UNCATEGORIZED. TAGS ARE NOT MODIFIED.`;
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-3 p-4 pt-16 pb-24">
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-3 px-3 pt-16 pb-24 md:px-6">
       <TabGroup selectedIndex={tabIndex} onChange={setTabIndex}>
         <TabList className="flex border border-foreground/20">
           <Tab className={tabClassName}>
-            tags <span className="text-xs opacity-60">[1]</span>
+            tags{" "}
+            <span className="hidden text-xs opacity-60 md:inline">[1]</span>
           </Tab>
           <Tab className={tabClassName}>
-            categories <span className="text-xs opacity-60">[2]</span>
+            categories{" "}
+            <span className="hidden text-xs opacity-60 md:inline">[2]</span>
           </Tab>
         </TabList>
         <TabPanels className="mt-2">

@@ -1,6 +1,8 @@
 "use client";
 
+import { cn } from "cn";
 import { useMemo, useState, type FormEvent, type KeyboardEvent } from "react";
+import KbdShortcut from "@/components/shortcut";
 import { BookError, type Book, type BookManager } from "@/lib/managers/book";
 import ColorPicker from "../../tags/_components/ColorPicker";
 import { isHexColor } from "../../tags/_components/utils";
@@ -9,6 +11,8 @@ import {
   ErrorBanner,
   FieldError,
   Modal,
+  dialogButtonClassName,
+  dialogFooterClassName,
   fieldClassName,
   inputClassName,
   labelClassName,
@@ -207,22 +211,22 @@ const BookForm = ({ open, book, manager, onClose, onSaved }: BookFormProps) => {
             />
           </div>
 
-          <div className="flex flex-wrap justify-end gap-1">
+          <div className={dialogFooterClassName}>
             <button
               type="button"
               onClick={close}
               disabled={pending}
-              className={quietButtonClassName}
+              className={cn(quietButtonClassName, dialogButtonClassName)}
             >
-              cancel <span className="ml-2 text-zinc-400">[esc]</span>
+              cancel <KbdShortcut text="esc" />
             </button>
             <button
               type="submit"
               disabled={pending || (book !== null && !dirty)}
-              className={primaryButtonClassName}
+              className={cn(primaryButtonClassName, dialogButtonClassName)}
             >
               {pending ? "saving..." : "save"}
-              <span className="ml-2 text-zinc-400">[ctrl+enter]</span>
+              <KbdShortcut text="ctrl+enter" />
             </button>
           </div>
         </form>

@@ -65,10 +65,10 @@ const sortOptions: { value: ProjectSortBy; label: string }[] = [
 ];
 
 const emptyMessages: Record<ProjectStatus, string> = {
-  active: "NO ACTIVE PROJECTS. PRESS [N] TO CREATE ONE.",
+  active: "NO ACTIVE PROJECTS.",
   overdue: "NOTHING OVERDUE.",
   completed: "NO COMPLETED PROJECTS YET.",
-  all: "NO PROJECTS YET. PRESS [N] TO CREATE ONE.",
+  all: "NO PROJECTS YET.",
 };
 
 const rowActionClassName = cn(
@@ -110,29 +110,23 @@ const ProjectList = ({
   };
 
   return (
-    <div className="flex flex-col gap-0">
+    <div className="-mx-3 flex flex-col gap-0 md:mx-0">
       {error ? (
         <div className="mb-2">
           <ErrorBanner message={error} onRetry={onRetry} />
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border border-foreground/20 p-2">
-        <button
-          type="button"
-          onClick={onCreate}
-          className={primaryButtonClassName}
-        >
-          new <KbdShortcut text="n" />
-        </button>
-
-        <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
-          <div className="flex items-center gap-1">
+      <div className="flex flex-col gap-2 border border-foreground/20 p-2 md:flex-row md:flex-wrap md:items-center md:justify-between">
+        <div className="flex w-full flex-col gap-2 md:order-2 md:w-auto md:flex-1 md:flex-row md:flex-wrap md:items-center md:justify-end md:gap-2">
+          <div className="flex w-full flex-col gap-1 md:w-auto md:flex-row md:items-center md:gap-1">
             <Listbox value={status} onChange={onStatusChange}>
-              <Label className={cn(labelClassName, "px-1")}>status</Label>
+              <Label className={cn(labelClassName, "px-1 whitespace-nowrap")}>
+                status
+              </Label>
               <ListboxButton
                 className={cn(
-                  "flex cursor-pointer items-center gap-2 border border-foreground/20 px-1 py-1 uppercase hover:border-foreground/50",
+                  "flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 border border-foreground/20 px-1 py-1 whitespace-nowrap uppercase hover:border-foreground/50 md:min-h-0 md:w-auto",
                   focusRing,
                 )}
               >
@@ -152,7 +146,7 @@ const ProjectList = ({
                     value={option.value}
                     className={({ focus, selected }) =>
                       cn(
-                        "flex cursor-pointer items-center justify-between gap-2 p-1 px-2 uppercase",
+                        "flex cursor-pointer items-center justify-between gap-2 p-1 px-2 whitespace-nowrap uppercase",
                         focus && "bg-foreground text-background",
                         selected && !focus && "bg-foreground/10",
                       )
@@ -166,43 +160,66 @@ const ProjectList = ({
             </Listbox>
           </div>
 
-          <div
-            className="flex items-center gap-1"
-            role="group"
-            aria-label="Sort projects"
-          >
-            <span className={cn(labelClassName, "px-1")}>sort</span>
-            {visibleSorts.map((option) => {
-              const active = sortBy === option.value;
+          <div className="flex flex-col gap-1 md:flex-row md:items-center md:gap-1">
+            <span className={cn(labelClassName, "px-1 whitespace-nowrap")}>
+              sort
+            </span>
+            <div
+              className="grid grid-cols-2 gap-1 md:flex md:items-center md:gap-1"
+              role="group"
+              aria-label="Sort projects"
+            >
+              {visibleSorts.map((option) => {
+                const active = sortBy === option.value;
 
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onSortChange(option.value)}
-                  className={cn(
-                    "cursor-pointer px-2 py-1 uppercase hover:bg-foreground hover:text-background",
-                    active && "bg-foreground text-background",
-                    focusRing,
-                  )}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onSortChange(option.value)}
+                    className={cn(
+                      "min-h-11 w-full cursor-pointer px-2 py-1 whitespace-nowrap uppercase hover:bg-foreground hover:text-background md:min-h-0 md:w-auto",
+                      active && "bg-foreground text-background",
+                      focusRing,
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <span className="text-xs text-foreground/60 uppercase">
             {countLabel}
           </span>
         </div>
+
+        <button
+          type="button"
+          onClick={onCreate}
+          className={cn(
+            primaryButtonClassName,
+            "w-full justify-center md:order-1 md:w-auto",
+          )}
+        >
+          new <KbdShortcut text="n" />
+        </button>
       </div>
 
       <div className="border-x border-b border-foreground/20">
         {loading ? <LoadingText /> : null}
         {!loading && !error && projects.length === 0 ? (
-          <EmptyText>{emptyMessages[status]}</EmptyText>
+          <EmptyText>
+            {emptyMessages[status]}
+            {status === "active" || status === "all" ? (
+              <span className="hidden md:inline">
+                {" "}
+                PRESS <KbdShortcut text="n" /> TO CREATE ONE.
+              </span>
+            ) : null}
+          </EmptyText>
         ) : null}
         {!loading && !error && projects.length > 0 ? (
           <ul className="divide-y divide-foreground/20">
@@ -221,7 +238,7 @@ const ProjectList = ({
                   onKeyDown={(event) => handleRowKeyDown(event, project)}
                   aria-busy={pending}
                   className={cn(
-                    "flex cursor-pointer flex-wrap items-start gap-3 p-2 hover:bg-foreground/10 focus-visible:bg-foreground focus-visible:text-background",
+                    "flex cursor-pointer flex-col gap-2 p-2 hover:bg-foreground/10 focus-visible:bg-foreground focus-visible:text-background md:flex-row md:flex-wrap md:items-start md:gap-3",
                     project.complete && "text-foreground/60",
                     focusRing,
                   )}
@@ -232,7 +249,7 @@ const ProjectList = ({
                       project.color ? `Color ${project.color}` : "No color"
                     }
                     className={cn(
-                      "mt-1 h-4 w-4 shrink-0 border border-foreground/40",
+                      "mt-1 hidden h-4 w-4 shrink-0 border border-foreground/40 md:block",
                       !project.color && "bg-foreground/10",
                     )}
                     style={
@@ -243,12 +260,30 @@ const ProjectList = ({
                   />
 
                   <div className="flex min-w-0 flex-1 flex-col gap-2">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <p className="min-w-0 flex-1 truncate uppercase">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        role="img"
+                        aria-label={
+                          project.color ? `Color ${project.color}` : "No color"
+                        }
+                        className={cn(
+                          "mt-0.5 h-4 w-4 shrink-0 border border-foreground/40 md:hidden",
+                          !project.color && "bg-foreground/10",
+                        )}
+                        style={
+                          project.color
+                            ? { backgroundColor: project.color }
+                            : undefined
+                        }
+                      />
+                      <p
+                        className="min-w-0 flex-1 truncate uppercase"
+                        title={project.name}
+                      >
                         {project.name}
                       </p>
                       <span
-                        className="text-xs uppercase opacity-60"
+                        className="shrink-0 text-xs whitespace-nowrap uppercase opacity-60"
                         title={
                           project.lastUsedAt
                             ? project.lastUsedAt.toLocaleString()
@@ -263,7 +298,7 @@ const ProjectList = ({
                     <ProgressBar project={project} />
                   </div>
 
-                  <div className="flex shrink-0 flex-wrap items-center gap-1">
+                  <div className="flex w-full items-stretch gap-1 md:w-auto md:shrink-0 md:flex-wrap md:items-center">
                     <button
                       type="button"
                       disabled={pending}
@@ -278,7 +313,10 @@ const ProjectList = ({
                           ? `Reopen ${project.name}`
                           : `Mark ${project.name} done`
                       }
-                      className={quietButtonClassName}
+                      className={cn(
+                        quietButtonClassName,
+                        "flex-1 justify-center whitespace-nowrap md:flex-none",
+                      )}
                     >
                       {pending
                         ? "working..."
@@ -296,7 +334,10 @@ const ProjectList = ({
                       }}
                       onKeyDown={(event) => event.stopPropagation()}
                       aria-label={`Edit ${project.name}`}
-                      className={rowActionClassName}
+                      className={cn(
+                        rowActionClassName,
+                        "min-h-11 flex-1 justify-center whitespace-nowrap md:min-h-0 md:flex-none",
+                      )}
                     >
                       edit
                     </button>
@@ -310,7 +351,10 @@ const ProjectList = ({
                       }}
                       onKeyDown={(event) => event.stopPropagation()}
                       aria-label={`Delete ${project.name}`}
-                      className={rowActionClassName}
+                      className={cn(
+                        rowActionClassName,
+                        "min-h-11 flex-1 justify-center whitespace-nowrap md:min-h-0 md:flex-none",
+                      )}
                     >
                       delete
                     </button>

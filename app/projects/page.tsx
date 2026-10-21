@@ -192,7 +192,7 @@ export default function Projects() {
 
   if (!uid || profileLoading) {
     return (
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col p-4 pt-16 pb-24">
+      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-3 pt-16 pb-24 md:px-6">
         <LoadingText />
       </main>
     );
@@ -200,7 +200,7 @@ export default function Projects() {
 
   if (profileError || !timezone) {
     return (
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col p-4 pt-16 pb-24">
+      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-3 pt-16 pb-24 md:px-6">
         <ErrorBanner
           message={profileError ?? "Could not load your timezone."}
           onRetry={() => {
@@ -214,7 +214,7 @@ export default function Projects() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-3 p-4 pt-16 pb-24">
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-3 px-3 pt-16 pb-24 md:px-6">
       {actionError ? (
         <ErrorBanner
           message={actionError.message}

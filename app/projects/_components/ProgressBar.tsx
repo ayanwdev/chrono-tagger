@@ -44,8 +44,8 @@ const ProgressBar = ({ project }: ProgressBarProps) => {
         />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-foreground/60 uppercase">
-        <span>{progressLabel}</span>
-        <span className="flex items-center gap-2">
+        <span className="whitespace-nowrap">{progressLabel}</span>
+        <span className="flex items-center gap-2 whitespace-nowrap">
           {overBudget ? (
             <span className="border border-foreground/40 px-1">over</span>
           ) : null}

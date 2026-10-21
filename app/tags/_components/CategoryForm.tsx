@@ -1,6 +1,8 @@
 "use client";
 
+import { cn } from "cn";
 import { useState, type FormEvent, type KeyboardEvent } from "react";
+import KbdShortcut from "@/components/shortcut";
 import {
   CategoryError,
   type Category,
@@ -11,6 +13,8 @@ import {
   ErrorBanner,
   FieldError,
   Modal,
+  dialogButtonClassName,
+  dialogFooterClassName,
   fieldClassName,
   inputClassName,
   labelClassName,
@@ -179,22 +183,22 @@ const CategoryForm = ({
             />
           </div>
 
-          <div className="flex flex-wrap justify-end gap-1">
+          <div className={dialogFooterClassName}>
             <button
               type="button"
               onClick={close}
               disabled={pending}
-              className={quietButtonClassName}
+              className={cn(quietButtonClassName, dialogButtonClassName)}
             >
-              cancel <span className="ml-2 text-zinc-400">[esc]</span>
+              cancel <KbdShortcut text="esc" />
             </button>
             <button
               type="submit"
               disabled={pending}
-              className={primaryButtonClassName}
+              className={cn(primaryButtonClassName, dialogButtonClassName)}
             >
               {pending ? "saving..." : "save"}
-              <span className="ml-2 text-zinc-400">[ctrl+enter]</span>
+              <KbdShortcut text="ctrl+enter" />
             </button>
           </div>
         </form>

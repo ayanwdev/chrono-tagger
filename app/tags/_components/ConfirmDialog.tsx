@@ -2,10 +2,13 @@
 
 import { useState, type ReactNode } from "react";
 import { cn } from "cn";
+import KbdShortcut from "@/components/shortcut";
 import { errorMessage } from "./utils";
 import {
   ErrorBanner,
   Modal,
+  dialogButtonClassName,
+  dialogFooterClassName,
   primaryButtonClassName,
   quietButtonClassName,
 } from "./ui";
@@ -64,20 +67,24 @@ const ConfirmDialog = ({
         <div className="text-sm text-foreground/60 uppercase">
           {description}
         </div>
-        <div className="flex flex-wrap justify-end gap-1">
+        <div className={dialogFooterClassName}>
           <button
             type="button"
             onClick={handleClose}
             disabled={pending}
-            className={quietButtonClassName}
+            className={cn(quietButtonClassName, dialogButtonClassName)}
           >
-            cancel <span className="ml-2 text-zinc-400">[esc]</span>
+            cancel <KbdShortcut text="esc" />
           </button>
           <button
             type="button"
             onClick={() => void confirm()}
             disabled={pending}
-            className={cn(primaryButtonClassName, "hover:bg-red-700")}
+            className={cn(
+              primaryButtonClassName,
+              dialogButtonClassName,
+              "hover:bg-red-700",
+            )}
           >
             {pending ? "deleting..." : confirmLabel}
           </button>
