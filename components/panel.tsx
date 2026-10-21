@@ -17,6 +17,7 @@ import {
   Fragment,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -31,16 +32,13 @@ import {
   LoadingText,
   focusRing,
 } from "@/app/tags/_components/ui";
+import { TIMER_LIMITS, type TimerSelection } from "@/lib/managers/timer";
 import { usePanelData, useProfileTimezone } from "./panel-data";
 import { PanelRow } from "./panel-row";
 
-export const PANEL_LIMITS = { tags: 2, books: 4, projects: 1 } as const;
+export const PANEL_LIMITS = TIMER_LIMITS;
 
-export type PanelSelection = {
-  tagIds: string[];
-  bookIds: string[];
-  projectIds: string[];
-};
+export type PanelSelection = TimerSelection;
 
 export type PanelProps = {
   open: boolean;
@@ -66,6 +64,29 @@ type PanelListProps<T> = {
   getKey: (item: T) => string;
   renderItem: (item: T) => ReactNode;
 };
+
+function orderWithSelectedFirst<T extends { id: string }>(
+  items: T[],
+  selectedIds: string[],
+): T[] {
+  if (selectedIds.length === 0) {
+    return items;
+  }
+
+  const selected = new Set(selectedIds);
+  const selectedItems: T[] = [];
+  const rest: T[] = [];
+
+  for (const item of items) {
+    if (selected.has(item.id)) {
+      selectedItems.push(item);
+    } else {
+      rest.push(item);
+    }
+  }
+
+  return [...selectedItems, ...rest];
+}
 
 function PanelList<T>({
   items,
@@ -134,6 +155,22 @@ export function Panel({ open, onClose, value, onChange }: PanelProps) {
   const [search, setSearch] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
   const tabRefs = useRef<Array<HTMLElement | null>>([]);
+  const pendingFocusRef = useRef<HTMLElement | null>(null);
+
+  useLayoutEffect(() => {
+    const target = pendingFocusRef.current;
+    pendingFocusRef.current = null;
+
+    if (!target) {
+      return;
+    }
+
+    const active = document.activeElement;
+
+    if (target.isConnected && (active === null || active === document.body)) {
+      target.focus({ preventScroll: true });
+    }
+  });
 
   const selectTab = useCallback((index: number) => {
     setSelectedIndex(index);
@@ -221,6 +258,21 @@ export function Panel({ open, onClose, value, onChange }: PanelProps) {
     );
   }, [data.projects, query]);
 
+  const orderedTags = useMemo(
+    () => orderWithSelectedFirst(visibleTags, value.tagIds),
+    [visibleTags, value.tagIds],
+  );
+
+  const orderedBooks = useMemo(
+    () => orderWithSelectedFirst(visibleBooks, value.bookIds),
+    [visibleBooks, value.bookIds],
+  );
+
+  const orderedProjects = useMemo(
+    () => orderWithSelectedFirst(visibleProjects, value.projectIds),
+    [visibleProjects, value.projectIds],
+  );
+
   const tagIdSet = useMemo(
     () => new Set((data.tags ?? []).map((tag) => tag.id)),
     [data.tags],
@@ -251,6 +303,16 @@ export function Panel({ open, onClose, value, onChange }: PanelProps) {
         ? booksAtLimit
         : projectsAtLimit;
 
+  const rememberToggleFocus = () => {
+    const active = document.activeElement;
+
+    pendingFocusRef.current =
+      active instanceof HTMLElement &&
+      active.getAttribute("role") === "checkbox"
+        ? active
+        : null;
+  };
+
   const toggleId = <K extends keyof PanelSelection>(
     field: K,
     id: string,
@@ -260,6 +322,7 @@ export function Panel({ open, onClose, value, onChange }: PanelProps) {
     const current = value[field];
 
     if (current.includes(id)) {
+      rememberToggleFocus();
       onChange({ ...value, [field]: current.filter((item) => item !== id) });
       return;
     }
@@ -270,6 +333,7 @@ export function Panel({ open, onClose, value, onChange }: PanelProps) {
       return;
     }
 
+    rememberToggleFocus();
     onChange({ ...value, [field]: [...current, id] });
   };
 
@@ -378,7 +442,7 @@ export function Panel({ open, onClose, value, onChange }: PanelProps) {
                     <TabPanel className="flex min-h-0 flex-1 flex-col focus:outline-none">
                       <div className="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto">
                         <PanelList
-                          items={visibleTags}
+                          items={orderedTags}
                           total={data.tags?.length ?? 0}
                           loading={data.loading || data.tags === null}
                           error={data.errors.tags ?? null}
@@ -421,7 +485,7 @@ export function Panel({ open, onClose, value, onChange }: PanelProps) {
                     <TabPanel className="flex min-h-0 flex-1 flex-col focus:outline-none">
                       <div className="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto">
                         <PanelList
-                          items={visibleBooks}
+                          items={orderedBooks}
                           total={data.books?.length ?? 0}
                           loading={data.loading || data.books === null}
                           error={data.errors.books ?? null}
@@ -460,7 +524,7 @@ export function Panel({ open, onClose, value, onChange }: PanelProps) {
                     <TabPanel className="flex min-h-0 flex-1 flex-col focus:outline-none">
                       <div className="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto">
                         <PanelList
-                          items={visibleProjects}
+                          items={orderedProjects}
                           total={data.projects?.length ?? 0}
                           loading={projectsLoading}
                           error={projectsError}

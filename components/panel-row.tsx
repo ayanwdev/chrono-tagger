@@ -69,6 +69,9 @@ export function formatLastUsed(
     .toUpperCase();
 }
 
+const SECONDARY_WIDTH = "w-[15ch]";
+const LAST_USED_WIDTH = "w-[19ch]";
+
 const ColorBox = ({ color }: { color?: string }) => (
   <span
     aria-hidden="true"
@@ -88,7 +91,8 @@ const LastUsed = ({
 }) => (
   <span
     className={cn(
-      "shrink-0 text-xs whitespace-nowrap text-foreground/60 uppercase",
+      "shrink-0 text-right text-xs whitespace-nowrap text-foreground/60 uppercase",
+      LAST_USED_WIDTH,
       className,
     )}
     title={date ? date.toLocaleString() : "Never used"}
@@ -154,21 +158,20 @@ export const PanelRow = ({
           )}
         </Checkbox>
         <ColorBox color={color} />
-        <span
-          className="min-w-0 flex-1 truncate uppercase md:flex-[2]"
-          title={name}
-        >
+        <span className="min-w-0 flex-1 truncate uppercase" title={name}>
           {name}
         </span>
-        {secondary ? (
-          <span
-            className="hidden min-w-0 flex-1 truncate text-foreground/60 uppercase md:inline"
-            title={secondary}
-          >
-            {secondary}
-          </span>
-        ) : null}
       </div>
+
+      <span
+        className={cn(
+          "hidden shrink-0 truncate text-left text-foreground/60 uppercase md:inline",
+          SECONDARY_WIDTH,
+        )}
+        title={secondary ?? undefined}
+      >
+        {secondary}
+      </span>
 
       <div className="flex min-w-0 items-center gap-2 pl-12 md:hidden">
         <span

@@ -230,16 +230,27 @@ service cloud.firestore {
       allow read: if isOwner(uid);
       allow create: if isOwner(uid)
         && request.resource.data.keys().hasOnly([
-          'startedAt', 'endedAt', 'durationSec', 'counted', 'tagIds',
-          'categoryIds', 'bookIds', 'projectId', 'billingRateSnapshot',
-          'note', 'createdAt', 'modifiedAt', 'deletedAt'
+          'startedAt', 'endedAt', 'pauses', 'pausedSec', 'durationSec',
+          'counted', 'tagIds', 'categoryIds', 'bookIds', 'projectId',
+          'billingRateSnapshot', 'note', 'createdAt', 'modifiedAt', 'deletedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'startedAt', 'endedAt', 'pauses', 'pausedSec', 'durationSec',
+          'counted', 'tagIds', 'categoryIds', 'bookIds', 'createdAt',
+          'modifiedAt', 'deletedAt'
         ])
         && request.resource.data.startedAt is timestamp
         && request.resource.data.endedAt is timestamp
         && request.resource.data.endedAt >= request.resource.data.startedAt
+        && request.resource.data.pauses is list
+        && request.resource.data.pauses.size() <= 200
+        && isNonNegativeInt(request.resource.data.pausedSec)
         && request.resource.data.durationSec is int
-        && request.resource.data.durationSec * 1000 ==
-          request.resource.data.endedAt.toMillis() - request.resource.data.startedAt.toMillis()
+        && request.resource.data.durationSec >= 0
+        && (request.resource.data.endedAt.toMillis() - request.resource.data.startedAt.toMillis()) >=
+          ((request.resource.data.durationSec + request.resource.data.pausedSec) * 1000 - 2000)
+        && (request.resource.data.endedAt.toMillis() - request.resource.data.startedAt.toMillis()) <=
+          ((request.resource.data.durationSec + request.resource.data.pausedSec) * 1000 + 2000)
         && request.resource.data.counted is bool
         && request.resource.data.counted == (request.resource.data.durationSec >= 60)
         && validTagIds(request.resource.data, 2)
@@ -253,16 +264,27 @@ service cloud.firestore {
         && request.resource.data.modifiedAt == request.time;
       allow update: if isOwner(uid)
         && request.resource.data.keys().hasOnly([
-          'startedAt', 'endedAt', 'durationSec', 'counted', 'tagIds',
-          'categoryIds', 'bookIds', 'projectId', 'billingRateSnapshot',
-          'note', 'createdAt', 'modifiedAt', 'deletedAt'
+          'startedAt', 'endedAt', 'pauses', 'pausedSec', 'durationSec',
+          'counted', 'tagIds', 'categoryIds', 'bookIds', 'projectId',
+          'billingRateSnapshot', 'note', 'createdAt', 'modifiedAt', 'deletedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'startedAt', 'endedAt', 'pauses', 'pausedSec', 'durationSec',
+          'counted', 'tagIds', 'categoryIds', 'bookIds', 'createdAt',
+          'modifiedAt', 'deletedAt'
         ])
         && request.resource.data.startedAt is timestamp
         && request.resource.data.endedAt is timestamp
         && request.resource.data.endedAt >= request.resource.data.startedAt
+        && request.resource.data.pauses is list
+        && request.resource.data.pauses.size() <= 200
+        && isNonNegativeInt(request.resource.data.pausedSec)
         && request.resource.data.durationSec is int
-        && request.resource.data.durationSec * 1000 ==
-          request.resource.data.endedAt.toMillis() - request.resource.data.startedAt.toMillis()
+        && request.resource.data.durationSec >= 0
+        && (request.resource.data.endedAt.toMillis() - request.resource.data.startedAt.toMillis()) >=
+          ((request.resource.data.durationSec + request.resource.data.pausedSec) * 1000 - 2000)
+        && (request.resource.data.endedAt.toMillis() - request.resource.data.startedAt.toMillis()) <=
+          ((request.resource.data.durationSec + request.resource.data.pausedSec) * 1000 + 2000)
         && request.resource.data.counted is bool
         && request.resource.data.counted == (request.resource.data.durationSec >= 60)
         && validTagIds(request.resource.data, 2)
@@ -281,14 +303,20 @@ service cloud.firestore {
       allow read: if isOwner(uid);
       allow create, update: if isOwner(uid)
         && request.resource.data.keys().hasOnly([
-          'startedAt', 'tagIds', 'bookIds', 'projectId', 'pausedAt', 'pausedTotalSec'
+          'startedAt', 'tagIds', 'bookIds', 'projectId', 'pausedAt', 'pauses'
+        ])
+        && request.resource.data.keys().hasAll([
+          'startedAt', 'tagIds', 'bookIds', 'pauses'
         ])
         && request.resource.data.startedAt is timestamp
-        && validTagIds(request.resource.data, 2)
-        && validBookIds(request.resource.data, 4)
+        && request.resource.data.tagIds is list
+        && request.resource.data.tagIds.size() <= 2
+        && request.resource.data.bookIds is list
+        && request.resource.data.bookIds.size() <= 4
+        && request.resource.data.pauses is list
+        && request.resource.data.pauses.size() <= 200
         && validProjectIds(request.resource.data)
-        && (!('pausedAt' in request.resource.data) || request.resource.data.pausedAt is timestamp)
-        && isNonNegativeInt(request.resource.data.pausedTotalSec);
+        && (!('pausedAt' in request.resource.data) || request.resource.data.pausedAt is timestamp);
       allow delete: if isOwner(uid);
     }
   }

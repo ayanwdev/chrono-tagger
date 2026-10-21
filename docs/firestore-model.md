@@ -53,31 +53,33 @@ users/{uid}/goals/{id}
   deletedAt: timestamp | null
   // no `spent`: computed from counted sessions in the current period
 
-users/{uid}/sessions/{id}
+users/{uid}/state/activeTimer            // exists only while a timer is running or paused
+  startedAt: timestamp                   // client time (Timestamp.now())
+  tagIds: string[]                       // max 2
+  bookIds: string[]                      // max 4
+  projectId?: string                     // max 1, omitted when none
+  pausedAt?: timestamp                   // present only while paused (the open pause)
+  pauses: { start: timestamp, end: timestamp }[]   // CLOSED pauses only, max 200, [] at start
+
+users/{uid}/sessions/{id}                // id from newId("session")
   startedAt, endedAt: timestamp          // UTC
-  durationSec: number                    // endedAt - startedAt
+  pauses: { start: timestamp, end: timestamp }[]   // NEW. normalized, sorted, non-overlapping, inside [startedAt, endedAt], [] if none
+  pausedSec: number                      // NEW. derived: floor(sum of pauses in ms / 1000)
+  durationSec: number                    // CHANGED: floor((endedAt - startedAt - pausedMs) / 1000), never negative
   counted: boolean                       // durationSec >= 60, set on write
   tagIds: string[]                       // max 2
-  categoryIds: string[]                  // snapshot from tags, max 2
+  categoryIds: string[]                  // snapshot of the tags' categoryId, deduped, max 2
   bookIds: string[]                      // max 4
-  projectId?: string                     // max 1
-  billingRateSnapshot?: number           // rate at time of session
+  projectId?: string
+  billingRateSnapshot?: number
   note?: string
   createdAt, modifiedAt: serverTimestamp
   deletedAt: timestamp | null
-
-users/{uid}/state/activeTimer            // exists only while a timer is running
-  startedAt: timestamp
-  tagIds: string[]                       // max 2
-  bookIds: string[]                      // max 4
-  projectId?: string                     // max 1
-  pausedAt?: timestamp
-  pausedTotalSec: number
 ```
 
 **Rules of use**
 
-- Elapsed time is `now - startedAt - pausedTotalSec`, never incremented.
+- Elapsed time is `now - startedAt - sum(pauses)`, never incremented.
 - Stopping the timer is one batched write: create the session, delete `activeTimer`, and, only if `counted`, `increment(durationSec)` on the project.
 - Sessions under 60s are always stored but excluded from statistics, goal progress and `spentSec`. This applies to manually added sessions too.
 - Editing or deleting a session recomputes `counted` and applies or reverses the `spentSec` increment as needed, including when it crosses the 60s threshold.
@@ -100,6 +102,7 @@ Firestore allows only one `array-contains` per query, so a goal with multiple fi
 - String lengths, number types and enum values
 - Max 2 tags, 2 categories and 4 books on sessions and `activeTimer`; max 2 per filter on goals
 - `projectId` is a string, not a list
-- `endedAt >= startedAt` and `durationSec == endedAt - startedAt`
+- `endedAt >= startedAt`, `pausedSec` is an int >= 0 and `pauses` has at most 200 entries
+- `durationSec + pausedSec` is within 2 seconds of the `endedAt - startedAt` span
 - `counted == (durationSec >= 60)`
 - `modifiedAt == request.time`

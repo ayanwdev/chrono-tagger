@@ -10,7 +10,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- BEGIN:browser-agent-rules -->
 
-when using agent browser to test the UI, use `AGENT_BROWSER_ACCOUNT_EMAIL` and `AGENT_BROWSER_ACCOUNT_PASSWORD` from `.env.local` to sign in instead of creating a new account every time
+- `agent-browser` is globally installed, no need to look for it every time
+- when using agent browser to test the UI, use `AGENT_BROWSER_ACCOUNT_EMAIL` and `AGENT_BROWSER_ACCOUNT_PASSWORD` from `.env.local` to sign in instead of creating a new account every time
 
 <!-- END:browser-agent-rules -->
 

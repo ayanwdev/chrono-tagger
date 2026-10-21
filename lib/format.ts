@@ -1,6 +1,21 @@
 const MAX_DURATION_SEC = 10_000 * 3_600;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+export function formatClock(totalSec: number): string {
+  const safeSec = Number.isFinite(totalSec)
+    ? Math.max(0, Math.floor(totalSec))
+    : 0;
+  const hours = Math.floor(safeSec / 3_600);
+  const minutes = Math.floor((safeSec % 3_600) / 60);
+  const seconds = safeSec % 60;
+
+  return [
+    String(hours).padStart(2, "0"),
+    String(minutes).padStart(2, "0"),
+    String(seconds).padStart(2, "0"),
+  ].join(":");
+}
+
 export function formatDuration(sec: number): string {
   const totalMinutes = Math.max(0, Math.floor(sec / 60));
   const hours = Math.floor(totalMinutes / 60);
