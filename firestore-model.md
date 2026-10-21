@@ -7,13 +7,15 @@ users/{uid}                              // profile + settings
   weekStart: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun"   // default "mon"
   createdAt: serverTimestamp
 
-users/{uid}/categories/{id}
+  users/{uid}/categories/{id} [implemented]
   name: string (1-32)
+  color: hex color
   createdAt, modifiedAt: serverTimestamp
   deletedAt: timestamp | null
 
 users/{uid}/tags/{id}
   name: string (1-32)
+  nameLower: string                      // name.toLowerCase(), for uniqueness lookups
   categoryId?: string                    // single category
   color?: string                         // "#RRGGBB"
   billable: boolean

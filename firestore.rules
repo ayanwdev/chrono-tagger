@@ -66,14 +66,18 @@ service cloud.firestore {
     match /users/{uid}/categories/{id} {
       allow read: if isOwner(uid);
       allow create: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['name', 'createdAt', 'modifiedAt', 'deletedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'color', 'createdAt', 'modifiedAt', 'deletedAt'])
         && isString(request.resource.data.name, 1, 32)
+        && request.resource.data.color is string
+        && request.resource.data.color.matches('^#[0-9A-Fa-f]{6}$')
         && validDeletedAt(request.resource.data)
         && request.resource.data.createdAt == request.time
         && request.resource.data.modifiedAt == request.time;
       allow update: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['name', 'createdAt', 'modifiedAt', 'deletedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'color', 'createdAt', 'modifiedAt', 'deletedAt'])
         && isString(request.resource.data.name, 1, 32)
+        && request.resource.data.color is string
+        && request.resource.data.color.matches('^#[0-9A-Fa-f]{6}$')
         && validDeletedAt(request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.modifiedAt == request.time;
@@ -84,27 +88,33 @@ service cloud.firestore {
       allow read: if isOwner(uid);
       allow create: if isOwner(uid)
         && request.resource.data.keys().hasOnly([
-          'name', 'categoryId', 'color', 'billable', 'billingRate',
-          'createdAt', 'modifiedAt', 'deletedAt'
+          'name', 'nameLower', 'categoryId', 'color', 'billable', 'billingRate',
+          'lastUsedAt', 'createdAt', 'modifiedAt', 'deletedAt'
         ])
         && isString(request.resource.data.name, 1, 32)
+        && request.resource.data.nameLower == request.resource.data.name.lower()
         && (!('categoryId' in request.resource.data) || isString(request.resource.data.categoryId, 1, 128))
         && (!('color' in request.resource.data) || (request.resource.data.color is string && request.resource.data.color.matches('^#[0-9A-Fa-f]{6}$')))
         && request.resource.data.billable is bool
         && (!('billingRate' in request.resource.data) || isNonNegativeInt(request.resource.data.billingRate))
+        && request.resource.data.billable == ('billingRate' in request.resource.data)
+        && (!('lastUsedAt' in request.resource.data) || isTimestampOrNull(request.resource.data.lastUsedAt))
         && validDeletedAt(request.resource.data)
         && request.resource.data.createdAt == request.time
         && request.resource.data.modifiedAt == request.time;
       allow update: if isOwner(uid)
         && request.resource.data.keys().hasOnly([
-          'name', 'categoryId', 'color', 'billable', 'billingRate',
-          'createdAt', 'modifiedAt', 'deletedAt'
+          'name', 'nameLower', 'categoryId', 'color', 'billable', 'billingRate',
+          'lastUsedAt', 'createdAt', 'modifiedAt', 'deletedAt'
         ])
         && isString(request.resource.data.name, 1, 32)
+        && request.resource.data.nameLower == request.resource.data.name.lower()
         && (!('categoryId' in request.resource.data) || isString(request.resource.data.categoryId, 1, 128))
         && (!('color' in request.resource.data) || (request.resource.data.color is string && request.resource.data.color.matches('^#[0-9A-Fa-f]{6}$')))
         && request.resource.data.billable is bool
         && (!('billingRate' in request.resource.data) || isNonNegativeInt(request.resource.data.billingRate))
+        && request.resource.data.billable == ('billingRate' in request.resource.data)
+        && (!('lastUsedAt' in request.resource.data) || isTimestampOrNull(request.resource.data.lastUsedAt))
         && validDeletedAt(request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.modifiedAt == request.time;
@@ -114,18 +124,22 @@ service cloud.firestore {
     match /users/{uid}/books/{id} {
       allow read: if isOwner(uid);
       allow create: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['name', 'authors', 'createdAt', 'modifiedAt', 'deletedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'authors', 'lastUsedAt', 'createdAt', 'modifiedAt', 'deletedAt'])
         && isString(request.resource.data.name, 1, 64)
         && request.resource.data.authors is list
+        && request.resource.data.authors.size() >= 1
         && request.resource.data.authors.size() <= 10
+        && (!('lastUsedAt' in request.resource.data) || isTimestampOrNull(request.resource.data.lastUsedAt))
         && validDeletedAt(request.resource.data)
         && request.resource.data.createdAt == request.time
         && request.resource.data.modifiedAt == request.time;
       allow update: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['name', 'authors', 'createdAt', 'modifiedAt', 'deletedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'authors', 'lastUsedAt', 'createdAt', 'modifiedAt', 'deletedAt'])
         && isString(request.resource.data.name, 1, 64)
         && request.resource.data.authors is list
+        && request.resource.data.authors.size() >= 1
         && request.resource.data.authors.size() <= 10
+        && (!('lastUsedAt' in request.resource.data) || isTimestampOrNull(request.resource.data.lastUsedAt))
         && validDeletedAt(request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.modifiedAt == request.time;
