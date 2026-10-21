@@ -1,10 +1,13 @@
 "use client";
 
+import { cn } from "cn";
+import type { KeyboardEvent } from "react";
 import type { Category } from "@/lib/managers/category";
 import {
   EmptyText,
   ErrorBanner,
   LoadingText,
+  focusRing,
   primaryButtonClassName,
   quietButtonClassName,
 } from "./ui";
@@ -30,6 +33,16 @@ const CategoryList = ({
   onEdit,
   onDelete,
 }: CategoryListProps) => {
+  const handleRowKeyDown = (
+    event: KeyboardEvent<HTMLLIElement>,
+    category: Category,
+  ) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      onEdit(category);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-0">
       {error ? (
@@ -60,7 +73,17 @@ const CategoryList = ({
               return (
                 <li
                   key={category.id}
-                  className="flex flex-wrap items-center gap-3 p-2"
+                  role="button"
+                  tabIndex={0}
+                  onClick={(event) => {
+                    event.currentTarget.focus();
+                    onEdit(category);
+                  }}
+                  onKeyDown={(event) => handleRowKeyDown(event, category)}
+                  className={cn(
+                    "flex cursor-pointer flex-wrap items-center gap-3 p-2 hover:bg-foreground/10 focus-visible:bg-foreground focus-visible:text-background",
+                    focusRing,
+                  )}
                 >
                   <span
                     aria-hidden="true"
@@ -76,7 +99,12 @@ const CategoryList = ({
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      onClick={() => onEdit(category)}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        event.currentTarget.focus();
+                        onEdit(category);
+                      }}
+                      onKeyDown={(event) => event.stopPropagation()}
                       aria-label={`Edit ${category.name}`}
                       className={quietButtonClassName}
                     >
@@ -84,7 +112,12 @@ const CategoryList = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => onDelete(category)}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        event.currentTarget.focus();
+                        onDelete(category);
+                      }}
+                      onKeyDown={(event) => event.stopPropagation()}
                       aria-label={`Delete ${category.name}`}
                       className={quietButtonClassName}
                     >

@@ -13,7 +13,7 @@ const links = [
   { href: "/", text: "timer" },
   { href: "/tags", text: "tags" },
   { href: "/books", text: "books" },
-  { href: "/proj", text: "projects" },
+  { href: "/projects", text: "projects" },
   { href: "/goals", text: "goals" },
   { href: "/stats", text: "stats" },
 ];

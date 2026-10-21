@@ -2,8 +2,9 @@
 
 import { Tab, TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
 import { cn } from "cn";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
+import { useShortcuts } from "@/components/shortcut";
 import type { Category } from "@/lib/managers/category";
 import type { Tag } from "@/lib/managers/tag";
 import CategoryForm from "./_components/CategoryForm";
@@ -12,7 +13,6 @@ import ConfirmDialog from "./_components/ConfirmDialog";
 import TagForm from "./_components/TagForm";
 import TagList from "./_components/TagList";
 import { LoadingText, focusRing } from "./_components/ui";
-import { isTypingTarget } from "./_components/utils";
 import { useTagsData, type SortBy } from "./_components/use-tags-data";
 
 const tabClassName = ({ selected }: { selected: boolean }) =>
@@ -157,47 +157,20 @@ export default function Tags() {
     reload();
   }, [managers, deletingCategory, reload]);
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.repeat ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        dialogOpen ||
-        isTypingTarget(event.target)
-      ) {
-        return;
-      }
-
-      if (event.key.toLowerCase() === "n") {
-        event.preventDefault();
-
+  useShortcuts(
+    {
+      n: () => {
         if (tabIndex === 0) {
           openNewTag();
         } else {
           openNewCategory();
         }
-
-        return;
-      }
-
-      if (event.key === "1") {
-        event.preventDefault();
-        setTabIndex(0);
-      } else if (event.key === "2") {
-        event.preventDefault();
-        setTabIndex(1);
-      }
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [dialogOpen, tabIndex, openNewTag, openNewCategory]);
+      },
+      "1": () => setTabIndex(0),
+      "2": () => setTabIndex(1),
+    },
+    { enabled: !dialogOpen },
+  );
 
   if (!uid) {
     return (

@@ -17,6 +17,7 @@ import {
   type QueryConstraint,
   type Transaction,
 } from "firebase/firestore";
+import { normalizeColor as normalizeHexColor } from "@/lib/colors";
 import { db } from "@/lib/firebase";
 import { isId, newId } from "@/lib/id";
 
@@ -83,8 +84,6 @@ export type TagManager = {
   listRecentTags: (limitCount?: number) => Promise<Tag[]>;
 };
 
-const COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
-
 function mapFirebaseError(err: unknown): TagError {
   if (err instanceof TagError) return err;
 
@@ -120,9 +119,9 @@ function normalizeName(name: unknown): string {
 }
 
 function normalizeColor(color: unknown): string {
-  const value = typeof color === "string" ? color.trim() : "";
+  const value = normalizeHexColor(color);
 
-  if (!COLOR_RE.test(value)) {
+  if (value === null) {
     throw new TagError(
       "validation",
       "Color must be a hex value like #RRGGBB.",
@@ -130,7 +129,7 @@ function normalizeColor(color: unknown): string {
     );
   }
 
-  return value.toUpperCase();
+  return value;
 }
 
 function normalizeCategoryId(value: unknown): string {

@@ -1,0 +1,94 @@
+const MAX_DURATION_SEC = 10_000 * 3_600;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export function formatDuration(sec: number): string {
+  const totalMinutes = Math.max(0, Math.floor(sec / 60));
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  if (hours > 0 && minutes > 0) {
+    return `${hours}H ${minutes}M`;
+  }
+
+  if (hours > 0) {
+    return `${hours}H`;
+  }
+
+  return `${minutes}M`;
+}
+
+export function parseDuration(input: string): number | null {
+  const value = input.trim().toLowerCase().replace(/\s+/g, "");
+
+  if (!value) {
+    return null;
+  }
+
+  let seconds: number;
+
+  const clock = /^(\d+):([0-5]\d)$/.exec(value);
+
+  if (clock) {
+    seconds = Number(clock[1]) * 3_600 + Number(clock[2]) * 60;
+  } else {
+    const units = /^(?:(\d+(?:\.\d+)?)h)?(?:(\d+(?:\.\d+)?)m)?$/.exec(value);
+
+    if (!units || (units[1] === undefined && units[2] === undefined)) {
+      return null;
+    }
+
+    const hours = units[1] === undefined ? 0 : Number(units[1]);
+    const minutes = units[2] === undefined ? 0 : Number(units[2]);
+
+    seconds = Math.round(hours * 3_600 + minutes * 60);
+  }
+
+  if (!Number.isFinite(seconds) || seconds < 1 || seconds > MAX_DURATION_SEC) {
+    return null;
+  }
+
+  return seconds;
+}
+
+export function formatDateInTimezone(date: Date, timezone: string): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(date);
+}
+
+export function relativeDays(
+  deadline: string,
+  timezone: string,
+  now = new Date(),
+): number | null {
+  if (!DATE_RE.test(deadline)) {
+    return null;
+  }
+
+  const today = formatDateInTimezone(now, timezone);
+  const targetTime = Date.parse(`${deadline}T00:00:00Z`);
+  const todayTime = Date.parse(`${today}T00:00:00Z`);
+
+  if (!Number.isFinite(targetTime) || !Number.isFinite(todayTime)) {
+    return null;
+  }
+
+  return Math.round((targetTime - todayTime) / 86_400_000);
+}
+
+export function formatDeadlineDate(deadline: string): string {
+  if (!DATE_RE.test(deadline)) {
+    return deadline;
+  }
+
+  const date = new Date(`${deadline}T00:00:00Z`);
+
+  if (Number.isNaN(date.getTime())) {
+    return deadline;
+  }
+
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    day: "2-digit",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}

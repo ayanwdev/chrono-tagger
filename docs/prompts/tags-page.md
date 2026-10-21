@@ -3,7 +3,7 @@ target: app/tags/page.tsx
 depends-on:
   - lib/managers/tag.ts
   - lib/managers/category.ts
-  - lib/ids.ts
+  - lib/id.ts
 ---
 
 # /tags page

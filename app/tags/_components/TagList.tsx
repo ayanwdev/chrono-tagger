@@ -7,7 +7,7 @@ import {
   ListboxOptions,
 } from "@headlessui/react";
 import { cn } from "cn";
-import { useMemo } from "react";
+import { useMemo, type KeyboardEvent } from "react";
 import Down from "@/components/icons/down";
 import type { Category } from "@/lib/managers/category";
 import type { Tag } from "@/lib/managers/tag";
@@ -71,6 +71,13 @@ const TagList = ({
 
   const selectedFilter =
     filterOptions.find((option) => option.value === filter) ?? filterOptions[0];
+
+  const handleRowKeyDown = (event: KeyboardEvent<HTMLLIElement>, tag: Tag) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      onEdit(tag);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-0">
@@ -166,7 +173,17 @@ const TagList = ({
               return (
                 <li
                   key={tag.id}
-                  className="flex flex-wrap items-center gap-3 p-2"
+                  role="button"
+                  tabIndex={0}
+                  onClick={(event) => {
+                    event.currentTarget.focus();
+                    onEdit(tag);
+                  }}
+                  onKeyDown={(event) => handleRowKeyDown(event, tag)}
+                  className={cn(
+                    "flex cursor-pointer flex-wrap items-center gap-3 p-2 hover:bg-foreground/10 focus-visible:bg-foreground focus-visible:text-background",
+                    focusRing,
+                  )}
                 >
                   <span
                     aria-hidden="true"
@@ -204,7 +221,12 @@ const TagList = ({
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      onClick={() => onEdit(tag)}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        event.currentTarget.focus();
+                        onEdit(tag);
+                      }}
+                      onKeyDown={(event) => event.stopPropagation()}
                       aria-label={`Edit ${tag.name}`}
                       className={quietButtonClassName}
                     >
@@ -212,7 +234,12 @@ const TagList = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => onDelete(tag)}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        event.currentTarget.focus();
+                        onDelete(tag);
+                      }}
+                      onKeyDown={(event) => event.stopPropagation()}
                       aria-label={`Delete ${tag.name}`}
                       className={quietButtonClassName}
                     >

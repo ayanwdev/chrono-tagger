@@ -1,4 +1,6 @@
+import { BookError } from "@/lib/managers/book";
 import { CategoryError } from "@/lib/managers/category";
+import { ProjectError } from "@/lib/managers/project";
 import { TagError } from "@/lib/managers/tag";
 
 export const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
@@ -76,7 +78,12 @@ export function formatRelativeTime(
 }
 
 export function errorMessage(err: unknown, fallback: string): string {
-  if (err instanceof TagError || err instanceof CategoryError) {
+  if (
+    err instanceof TagError ||
+    err instanceof CategoryError ||
+    err instanceof BookError ||
+    err instanceof ProjectError
+  ) {
     return err.message;
   }
 

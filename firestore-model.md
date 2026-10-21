@@ -27,6 +27,7 @@ users/{uid}/tags/{id}
 users/{uid}/books/{id}
   name: string (1-64)
   authors: string[]                      // max 10, each 1-64
+  color?: string                         // "#RRGGBB"
   lastUsedAt: timestamp | null
   createdAt, modifiedAt: serverTimestamp
   deletedAt: timestamp | null
@@ -35,6 +36,9 @@ users/{uid}/projects/{id}
   name: string (1-64)
   estimateSec?: number                   // integer seconds
   spentSec: number                       // cache, counted sessions only
+  deadline: date                         // until 23:59 that day
+  complete: boolean
+  color?: string                         // "#RRGGBB"
   lastUsedAt: timestamp | null
   createdAt, modifiedAt: serverTimestamp
   deletedAt: timestamp | null

@@ -26,6 +26,14 @@ service cloud.firestore {
       return value is int && value >= 0;
     }
 
+    function isPositiveInt(value) {
+      return value is int && value > 0;
+    }
+
+    function isDeadline(value) {
+      return value is string && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
     function validDeletedAt(data) {
       return !('deletedAt' in data) || isTimestampOrNull(data.deletedAt);
     }
@@ -124,21 +132,23 @@ service cloud.firestore {
     match /users/{uid}/books/{id} {
       allow read: if isOwner(uid);
       allow create: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['name', 'authors', 'lastUsedAt', 'createdAt', 'modifiedAt', 'deletedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'authors', 'color', 'lastUsedAt', 'createdAt', 'modifiedAt', 'deletedAt'])
         && isString(request.resource.data.name, 1, 64)
         && request.resource.data.authors is list
         && request.resource.data.authors.size() >= 1
         && request.resource.data.authors.size() <= 10
+        && (!('color' in request.resource.data) || (request.resource.data.color is string && request.resource.data.color.matches('^#[0-9A-F]{6}$')))
         && (!('lastUsedAt' in request.resource.data) || isTimestampOrNull(request.resource.data.lastUsedAt))
         && validDeletedAt(request.resource.data)
         && request.resource.data.createdAt == request.time
         && request.resource.data.modifiedAt == request.time;
       allow update: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['name', 'authors', 'lastUsedAt', 'createdAt', 'modifiedAt', 'deletedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'authors', 'color', 'lastUsedAt', 'createdAt', 'modifiedAt', 'deletedAt'])
         && isString(request.resource.data.name, 1, 64)
         && request.resource.data.authors is list
         && request.resource.data.authors.size() >= 1
         && request.resource.data.authors.size() <= 10
+        && (!('color' in request.resource.data) || (request.resource.data.color is string && request.resource.data.color.matches('^#[0-9A-F]{6}$')))
         && (!('lastUsedAt' in request.resource.data) || isTimestampOrNull(request.resource.data.lastUsedAt))
         && validDeletedAt(request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt
@@ -150,21 +160,35 @@ service cloud.firestore {
       allow read: if isOwner(uid);
       allow create: if isOwner(uid)
         && request.resource.data.keys().hasOnly([
-          'name', 'estimateSec', 'spentSec', 'createdAt', 'modifiedAt', 'deletedAt'
+          'name', 'estimateSec', 'spentSec', 'deadline', 'complete', 'color',
+          'completedAt', 'lastUsedAt', 'createdAt', 'modifiedAt', 'deletedAt'
         ])
         && isString(request.resource.data.name, 1, 64)
-        && (!('estimateSec' in request.resource.data) || isNonNegativeInt(request.resource.data.estimateSec))
+        && (!('estimateSec' in request.resource.data) || (isPositiveInt(request.resource.data.estimateSec) && request.resource.data.estimateSec <= 36000000))
         && isNonNegativeInt(request.resource.data.spentSec)
+        && isDeadline(request.resource.data.deadline)
+        && request.resource.data.complete is bool
+        && request.resource.data.complete == false
+        && (!('color' in request.resource.data) || (request.resource.data.color is string && request.resource.data.color.matches('^#[0-9A-F]{6}$')))
+        && request.resource.data.completedAt == null
+        && request.resource.data.lastUsedAt == null
         && validDeletedAt(request.resource.data)
         && request.resource.data.createdAt == request.time
         && request.resource.data.modifiedAt == request.time;
       allow update: if isOwner(uid)
         && request.resource.data.keys().hasOnly([
-          'name', 'estimateSec', 'spentSec', 'createdAt', 'modifiedAt', 'deletedAt'
+          'name', 'estimateSec', 'spentSec', 'deadline', 'complete', 'color',
+          'completedAt', 'lastUsedAt', 'createdAt', 'modifiedAt', 'deletedAt'
         ])
         && isString(request.resource.data.name, 1, 64)
-        && (!('estimateSec' in request.resource.data) || isNonNegativeInt(request.resource.data.estimateSec))
+        && (!('estimateSec' in request.resource.data) || (isPositiveInt(request.resource.data.estimateSec) && request.resource.data.estimateSec <= 36000000))
         && isNonNegativeInt(request.resource.data.spentSec)
+        && request.resource.data.spentSec >= resource.data.spentSec
+        && isDeadline(request.resource.data.deadline)
+        && request.resource.data.complete is bool
+        && (!('color' in request.resource.data) || (request.resource.data.color is string && request.resource.data.color.matches('^#[0-9A-F]{6}$')))
+        && isTimestampOrNull(request.resource.data.completedAt)
+        && isTimestampOrNull(request.resource.data.lastUsedAt)
         && validDeletedAt(request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.modifiedAt == request.time;

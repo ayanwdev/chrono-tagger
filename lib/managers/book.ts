@@ -2,6 +2,7 @@ import { FirebaseError } from "firebase/app";
 import {
   Timestamp,
   collection,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -15,6 +16,7 @@ import {
   type DocumentData,
   type QueryConstraint,
 } from "firebase/firestore";
+import { normalizeColor as normalizeHexColor } from "@/lib/colors";
 import { db } from "@/lib/firebase";
 import { newId } from "@/lib/id";
 
@@ -22,6 +24,7 @@ export type Book = {
   id: string;
   name: string;
   authors: string[];
+  color?: string;
   lastUsedAt: Date | null;
   createdAt: Date;
   modifiedAt: Date;
@@ -31,11 +34,13 @@ export type Book = {
 export type CreateBookInput = {
   name: string;
   authors: string[];
+  color?: string;
 };
 
 export type UpdateBookInput = {
   name?: string;
   authors?: string[];
+  color?: string | null;
 };
 
 export type ListBooksOptions = {
@@ -50,7 +55,7 @@ export class BookError extends Error {
   constructor(
     public code: BookErrorCode,
     message: string,
-    public field?: "name" | "authors",
+    public field?: "name" | "authors" | "color",
   ) {
     super(message);
     this.name = "BookError";
@@ -100,6 +105,20 @@ function normalizeName(name: unknown): string {
   }
 
   return trimmed;
+}
+
+function normalizeColor(color: unknown): string {
+  const value = normalizeHexColor(color);
+
+  if (value === null) {
+    throw new BookError(
+      "validation",
+      "Color must be a hex value like #RRGGBB.",
+      "color",
+    );
+  }
+
+  return value;
 }
 
 function normalizeAuthors(authors: unknown): string[] {
@@ -155,7 +174,7 @@ function toDate(value: unknown): Date {
 }
 
 function toBook(id: string, data: DocumentData): Book {
-  return {
+  const book: Book = {
     id,
     name: typeof data.name === "string" ? data.name : "",
     authors: Array.isArray(data.authors)
@@ -170,6 +189,10 @@ function toBook(id: string, data: DocumentData): Book {
     deletedAt:
       data.deletedAt instanceof Timestamp ? data.deletedAt.toDate() : null,
   };
+
+  if (typeof data.color === "string") book.color = data.color;
+
+  return book;
 }
 
 function isDeleted(data: DocumentData): boolean {
@@ -197,6 +220,8 @@ export function createBookManager(uid: string): BookManager {
   const createBook = async (input: CreateBookInput): Promise<Book> => {
     const name = normalizeName(input?.name);
     const authors = normalizeAuthors(input?.authors);
+    const color =
+      input?.color === undefined ? undefined : normalizeColor(input.color);
 
     try {
       const id = newId("book");
@@ -205,6 +230,7 @@ export function createBookManager(uid: string): BookManager {
       await setDoc(doc(booksRef, id), {
         name,
         authors,
+        ...(color !== undefined ? { color } : {}),
         lastUsedAt: null,
         createdAt: serverTimestamp(),
         modifiedAt: serverTimestamp(),
@@ -215,6 +241,7 @@ export function createBookManager(uid: string): BookManager {
         id,
         name,
         authors,
+        ...(color !== undefined ? { color } : {}),
         lastUsedAt: null,
         createdAt: now,
         modifiedAt: now,
@@ -235,6 +262,12 @@ export function createBookManager(uid: string): BookManager {
       input?.authors === undefined
         ? undefined
         : normalizeAuthors(input.authors);
+    const colorProvided = input?.color !== undefined;
+    const color = colorProvided
+      ? input.color === null
+        ? null
+        : normalizeColor(input.color)
+      : undefined;
 
     try {
       return await runTransaction(db, async (transaction) => {
@@ -248,18 +281,30 @@ export function createBookManager(uid: string): BookManager {
         const existing = toBook(id, snapshot.data());
         const nextName = normalizeName(name ?? existing.name);
         const nextAuthors = normalizeAuthors(authors ?? existing.authors);
+        const nextColor = colorProvided
+          ? (color ?? undefined)
+          : existing.color === undefined
+            ? undefined
+            : normalizeColor(existing.color);
 
         transaction.update(bookRef, {
           name: nextName,
           authors: nextAuthors,
+          ...(colorProvided
+            ? { color: nextColor === undefined ? deleteField() : nextColor }
+            : {}),
           modifiedAt: serverTimestamp(),
         });
 
         return {
-          ...existing,
+          id: existing.id,
           name: nextName,
           authors: nextAuthors,
+          ...(nextColor !== undefined ? { color: nextColor } : {}),
+          lastUsedAt: existing.lastUsedAt,
+          createdAt: existing.createdAt,
           modifiedAt: new Date(),
+          deletedAt: existing.deletedAt,
         };
       });
     } catch (err) {
@@ -371,3 +416,11 @@ export function createBookManager(uid: string): BookManager {
     listRecentBooks,
   };
 }
+
+/**
+ * Security Rules note:
+ * `color` is optional, must be a string matching '^#[0-9A-F]{6}$' when
+ * present, and must not be required on create.
+ *
+ * Indexes: unchanged. No new indexes are needed.
+ */
