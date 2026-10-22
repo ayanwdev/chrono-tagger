@@ -14,7 +14,7 @@ export const focusRing =
   "focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-foreground";
 
 export const primaryButtonClassName = cn(
-  "inline-flex min-h-11 cursor-pointer items-center bg-zinc-800 px-2 py-1 text-zinc-100 uppercase hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50 md:min-h-0",
+  "inline-flex min-h-11 cursor-pointer items-center gap-2 bg-zinc-800 px-2 py-1 leading-none text-zinc-100 uppercase hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50 md:min-h-0",
   focusRing,
 );
 

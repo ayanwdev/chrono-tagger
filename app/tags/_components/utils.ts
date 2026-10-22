@@ -42,41 +42,6 @@ export function formatRate(minor?: number): string {
   return typeof minor === "number" ? `${formatMajorUnits(minor)}/H` : "";
 }
 
-export function formatRelativeTime(
-  date: Date | null,
-  now = Date.now(),
-): string {
-  if (!date) {
-    return "NEVER";
-  }
-
-  const seconds = Math.max(0, Math.floor((now - date.getTime()) / 1000));
-
-  if (seconds < 60) {
-    return "JUST NOW";
-  }
-
-  if (seconds < 3_600) {
-    return `${Math.floor(seconds / 60)}M AGO`;
-  }
-
-  if (seconds < 86_400) {
-    return `${Math.floor(seconds / 3_600)}H AGO`;
-  }
-
-  if (seconds < 2_592_000) {
-    return `${Math.floor(seconds / 86_400)}D AGO`;
-  }
-
-  return date
-    .toLocaleDateString(undefined, {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    })
-    .toUpperCase();
-}
-
 export function errorMessage(err: unknown, fallback: string): string {
   if (
     err instanceof TagError ||

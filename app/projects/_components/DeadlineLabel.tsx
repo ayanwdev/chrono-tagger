@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { ContentBadge } from "@/components/content/content-badge";
 import {
   isOverdue,
   wasCompletedLate,
@@ -34,19 +34,12 @@ const DeadlineLabel = ({ project, timezone }: DeadlineLabelProps) => {
 
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs uppercase">
-      <span
-        className={cn(
-          "whitespace-nowrap",
-          overdue && "bg-foreground px-1 text-background",
-        )}
-      >
-        {label}
-      </span>
-      {late ? (
-        <span className="border border-foreground/40 px-1 whitespace-nowrap text-foreground/70">
-          late
-        </span>
-      ) : null}
+      {overdue ? (
+        <ContentBadge variant="inverted">{label}</ContentBadge>
+      ) : (
+        <span className="whitespace-nowrap">{label}</span>
+      )}
+      {late ? <ContentBadge variant="inverted">late</ContentBadge> : null}
       <span className="whitespace-nowrap text-foreground/50 normal-case">
         {project.deadline}
       </span>

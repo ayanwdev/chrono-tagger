@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentBadge } from "@/components/content/content-badge";
 import { projectProgress, type Project } from "@/lib/managers/project";
 import { formatDuration } from "@/lib/format";
 
@@ -47,7 +48,7 @@ const ProgressBar = ({ project }: ProgressBarProps) => {
         <span className="whitespace-nowrap">{progressLabel}</span>
         <span className="flex items-center gap-2 whitespace-nowrap">
           {overBudget ? (
-            <span className="border border-foreground/40 px-1">over</span>
+            <ContentBadge variant="inverted">over</ContentBadge>
           ) : null}
           <span>{percentLabel}</span>
         </span>

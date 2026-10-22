@@ -1,27 +1,27 @@
 "use client";
 
 import { doc, onSnapshot } from "firebase/firestore";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
+import { ContentHeader } from "@/components/content/content-header";
+import { ContentList } from "@/components/content/content-list";
+import { ContentRow } from "@/components/content/content-row";
+import { LastUsed } from "@/components/last-used";
 import { useShortcuts } from "@/components/shortcut";
+import { useDebouncedValue } from "@/components/use-debounced-value";
 import { db } from "@/lib/firebase";
 import {
   ProjectError,
   type Project,
+  type ProjectSortBy,
   type ProjectStatus,
 } from "@/lib/managers/project";
 import ConfirmDialog from "../tags/_components/ConfirmDialog";
 import { ErrorBanner, LoadingText } from "../tags/_components/ui";
+import DeadlineLabel from "./_components/DeadlineLabel";
+import ProgressBar from "./_components/ProgressBar";
 import ProjectForm from "./_components/ProjectForm";
-import ProjectList from "./_components/ProjectList";
 import { useProjectsData } from "./_components/use-projects-data";
-
-const statusShortcuts: Record<string, ProjectStatus> = {
-  "1": "active",
-  "2": "overdue",
-  "3": "completed",
-  "4": "all",
-};
 
 function isValidTimezone(timezone: string): boolean {
   try {
@@ -35,6 +35,34 @@ function isValidTimezone(timezone: string): boolean {
 type ActionError = {
   message: string;
   retry?: () => void;
+};
+
+const statusShortcuts: Record<string, ProjectStatus> = {
+  "1": "active",
+  "2": "overdue",
+  "3": "completed",
+  "4": "all",
+};
+
+const statusOptions: { value: ProjectStatus; label: string }[] = [
+  { value: "active", label: "ACTIVE" },
+  { value: "overdue", label: "OVERDUE" },
+  { value: "completed", label: "COMPLETED" },
+  { value: "all", label: "ALL" },
+];
+
+const sortOptions: { value: ProjectSortBy; label: string }[] = [
+  { value: "deadline", label: "DEADLINE" },
+  { value: "name", label: "NAME" },
+  { value: "lastUsed", label: "LAST USED" },
+  { value: "completed", label: "COMPLETED" },
+];
+
+const emptyMessages: Record<ProjectStatus, string> = {
+  active: "NO ACTIVE PROJECTS. PRESS N TO CREATE ONE.",
+  overdue: "NOTHING OVERDUE.",
+  completed: "NO COMPLETED PROJECTS YET.",
+  all: "NO PROJECTS YET. PRESS N TO CREATE ONE.",
 };
 
 export default function Projects() {
@@ -57,6 +85,9 @@ export default function Projects() {
     setSortBy,
     reload,
   } = useProjectsData(uid, timezone);
+
+  const [searchInput, setSearchInput] = useState("");
+  const query = useDebouncedValue(searchInput);
 
   const [formOpen, setFormOpen] = useState(false);
   const [formSession, setFormSession] = useState(0);
@@ -106,6 +137,26 @@ export default function Projects() {
       },
     );
   }, [uid, profileVersion]);
+
+  const visibleProjects = useMemo(() => {
+    const term = query.trim().toLocaleLowerCase();
+
+    if (!term) {
+      return projects;
+    }
+
+    return projects.filter((project) =>
+      project.name.toLocaleLowerCase().includes(term),
+    );
+  }, [projects, query]);
+
+  const visibleSorts = useMemo(
+    () =>
+      sortOptions.filter(
+        (option) => option.value !== "completed" || status === "completed",
+      ),
+    [status],
+  );
 
   const openNewProject = useCallback(() => {
     setEditingProject(null);
@@ -213,6 +264,16 @@ export default function Projects() {
     );
   }
 
+  const state = loading
+    ? "loading"
+    : error
+      ? "error"
+      : visibleProjects.length === 0
+        ? query.trim()
+          ? "no-matches"
+          : "empty"
+        : "ready";
+
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-3 px-3 pt-16 pb-24 md:px-6">
       {actionError ? (
@@ -229,22 +290,84 @@ export default function Projects() {
         />
       ) : null}
 
-      <ProjectList
-        projects={projects}
-        status={status}
-        sortBy={sortBy}
-        loading={loading}
-        error={error}
-        pendingId={pendingId}
-        timezone={timezone}
-        onStatusChange={setStatus}
-        onSortChange={setSortBy}
-        onRetry={reload}
-        onCreate={openNewProject}
-        onEdit={openEditProject}
-        onDelete={setDeletingProject}
-        onToggleComplete={(project) => void handleToggleComplete(project)}
-      />
+      <div className="flex flex-col">
+        <ContentHeader
+          onNew={openNewProject}
+          count={{
+            shown: visibleProjects.length,
+            total: projects.length,
+            singular: "PROJECT",
+            plural: "PROJECTS",
+          }}
+          search={{
+            value: searchInput,
+            onChange: setSearchInput,
+            enabled: !dialogOpen,
+          }}
+          filter={{
+            label: "STATUS",
+            options: statusOptions,
+            value: status,
+            onChange: (value) => setStatus(value as ProjectStatus),
+          }}
+          sort={{
+            options: visibleSorts,
+            value: sortBy,
+            onChange: (value) => setSortBy(value as ProjectSortBy),
+          }}
+        />
+
+        <ContentList
+          state={state}
+          error={error}
+          query={query.trim()}
+          onRetry={reload}
+          onClearSearch={() => setSearchInput("")}
+          emptyMessage={emptyMessages[status]}
+        >
+          <ul className="divide-y divide-foreground/20">
+            {visibleProjects.map((project) => {
+              const pending = pendingId === project.id;
+
+              return (
+                <ContentRow
+                  key={project.id}
+                  color={project.color}
+                  title={project.name}
+                  subtitle={
+                    <DeadlineLabel project={project} timezone={timezone} />
+                  }
+                  details={<ProgressBar project={project} />}
+                  trailing={<LastUsed date={project.lastUsedAt} />}
+                  muted={project.complete}
+                  onOpen={() => openEditProject(project)}
+                  manage={{
+                    ariaLabel: `Manage ${project.name}`,
+                    disabled: pending,
+                    items: [
+                      {
+                        label: "Edit",
+                        disabled: pending,
+                        onSelect: () => openEditProject(project),
+                      },
+                      {
+                        label: "Delete",
+                        disabled: pending,
+                        onSelect: () => setDeletingProject(project),
+                      },
+                      {
+                        label: project.complete ? "Reopen" : "Mark Done",
+                        disabled: pending,
+                        onSelect: () => void handleToggleComplete(project),
+                      },
+                    ],
+                  }}
+                />
+              );
+            })}
+          </ul>
+        </ContentList>
+      </div>
 
       {manager ? (
         <>

@@ -24,24 +24,11 @@ export function useBooksData(uid: string | null) {
     [uid],
   );
 
-  const [searchInput, setSearchInput] = useState("");
-  const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<SortBy>("name");
   const [books, setBooks] = useState<Book[]>([]);
-  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const requestId = useRef(0);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setQuery(searchInput.trim());
-    }, 250);
-
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [searchInput]);
 
   const load = useCallback(() => {
     if (!manager) {
@@ -61,20 +48,13 @@ export function useBooksData(uid: string | null) {
       setError(null);
 
       try {
-        const [list, all] = await Promise.all([
-          manager.listBooks({
-            sortBy,
-            ...(query ? { search: query } : {}),
-          }),
-          query ? manager.listBooks({ sortBy }) : Promise.resolve(null),
-        ]);
+        const list = await manager.listBooks({ sortBy });
 
         if (request !== requestId.current) {
           return;
         }
 
         setBooks(list);
-        setTotal(all ? all.length : list.length);
         setLoading(false);
       } catch (err) {
         if (request !== requestId.current) {
@@ -85,7 +65,7 @@ export function useBooksData(uid: string | null) {
         setLoading(false);
       }
     })();
-  }, [manager, query, sortBy]);
+  }, [manager, sortBy]);
 
   useEffect(() => {
     load();
@@ -102,12 +82,8 @@ export function useBooksData(uid: string | null) {
   return {
     manager,
     books,
-    total,
     loading,
     error,
-    searchInput,
-    setSearchInput,
-    query,
     sortBy,
     setSortBy,
     reload,

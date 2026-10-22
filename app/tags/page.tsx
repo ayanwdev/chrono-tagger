@@ -4,15 +4,20 @@ import { Tab, TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
 import { cn } from "cn";
 import { useCallback, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
+import { ContentBadge } from "@/components/content/content-badge";
+import { ContentHeader } from "@/components/content/content-header";
+import { ContentList } from "@/components/content/content-list";
+import { ContentRow } from "@/components/content/content-row";
+import { LastUsed } from "@/components/last-used";
 import { useShortcuts } from "@/components/shortcut";
+import { useDebouncedValue } from "@/components/use-debounced-value";
 import type { Category } from "@/lib/managers/category";
 import type { Tag } from "@/lib/managers/tag";
 import CategoryForm from "./_components/CategoryForm";
-import CategoryList from "./_components/CategoryList";
 import ConfirmDialog from "./_components/ConfirmDialog";
 import TagForm from "./_components/TagForm";
-import TagList from "./_components/TagList";
 import { LoadingText, focusRing } from "./_components/ui";
+import { formatRate } from "./_components/utils";
 import { useTagsData, type SortBy } from "./_components/use-tags-data";
 
 const tabClassName = ({ selected }: { selected: boolean }) =>
@@ -24,11 +29,18 @@ const tabClassName = ({ selected }: { selected: boolean }) =>
     focusRing,
   );
 
+const sortOptions = [
+  { value: "name", label: "NAME" },
+  { value: "lastUsed", label: "LAST USED" },
+];
+
 export default function Tags() {
   const { user } = useAuth();
   const uid = user?.uid ?? null;
 
   const [tabIndex, setTabIndex] = useState(0);
+  const [tagSearch, setTagSearch] = useState("");
+  const [categorySearch, setCategorySearch] = useState("");
   const [tagFilter, setTagFilter] = useState("all");
   const [sortBy, setSortBy] = useState<SortBy>("name");
 
@@ -48,6 +60,9 @@ export default function Tags() {
     sortBy,
   );
 
+  const tagQuery = useDebouncedValue(tagSearch);
+  const categoryQuery = useDebouncedValue(categorySearch);
+
   const dialogOpen =
     tagFormOpen ||
     categoryFormOpen ||
@@ -66,6 +81,18 @@ export default function Tags() {
       ? tagFilter
       : "all";
 
+  const filterOptions = useMemo(
+    () => [
+      { value: "all", label: "ALL" },
+      { value: "uncategorized", label: "UNCATEGORIZED" },
+      ...categories.map((category) => ({
+        value: category.id,
+        label: category.name,
+      })),
+    ],
+    [categories],
+  );
+
   const tagCounts = useMemo(() => {
     const counts = new Map<string, number>();
 
@@ -83,16 +110,29 @@ export default function Tags() {
   }, [categories, tags]);
 
   const visibleTags = useMemo(() => {
+    const term = tagQuery.trim().toLocaleLowerCase();
+
     const filtered = tags.filter((tag) => {
-      if (activeFilter === "all") {
+      if (activeFilter === "uncategorized") {
+        if (tag.categoryId && categoryById.has(tag.categoryId)) {
+          return false;
+        }
+      } else if (activeFilter !== "all" && tag.categoryId !== activeFilter) {
+        return false;
+      }
+
+      if (!term) {
         return true;
       }
 
-      if (activeFilter === "uncategorized") {
-        return !tag.categoryId || !categoryById.has(tag.categoryId);
-      }
+      const category = tag.categoryId
+        ? categoryById.get(tag.categoryId)
+        : undefined;
 
-      return tag.categoryId === activeFilter;
+      return (
+        tag.name.toLocaleLowerCase().includes(term) ||
+        (category?.name.toLocaleLowerCase().includes(term) ?? false)
+      );
     });
 
     return filtered.sort((a, b) => {
@@ -107,7 +147,19 @@ export default function Tags() {
 
       return a.name.localeCompare(b.name);
     });
-  }, [tags, activeFilter, categoryById, sortBy]);
+  }, [tags, activeFilter, categoryById, sortBy, tagQuery]);
+
+  const visibleCategories = useMemo(() => {
+    const term = categoryQuery.trim().toLocaleLowerCase();
+
+    if (!term) {
+      return categories;
+    }
+
+    return categories.filter((category) =>
+      category.name.toLocaleLowerCase().includes(term),
+    );
+  }, [categories, categoryQuery]);
 
   const openNewTag = useCallback(() => {
     setEditingTag(null);
@@ -115,8 +167,20 @@ export default function Tags() {
     setTagFormOpen(true);
   }, []);
 
+  const openEditTag = useCallback((tag: Tag) => {
+    setEditingTag(tag);
+    setTagFormSession((session) => session + 1);
+    setTagFormOpen(true);
+  }, []);
+
   const openNewCategory = useCallback(() => {
     setEditingCategory(null);
+    setCategoryFormSession((session) => session + 1);
+    setCategoryFormOpen(true);
+  }, []);
+
+  const openEditCategory = useCallback((category: Category) => {
+    setEditingCategory(category);
     setCategoryFormSession((session) => session + 1);
     setCategoryFormOpen(true);
   }, []);
@@ -189,9 +253,34 @@ export default function Tags() {
       ? "1 TAG USES THIS CATEGORY. IT WILL SHOW AS UNCATEGORIZED. TAGS ARE NOT MODIFIED."
       : `${categoryTagCount} TAGS USE THIS CATEGORY. THEY WILL SHOW AS UNCATEGORIZED. TAGS ARE NOT MODIFIED.`;
 
+  const tagState = loading
+    ? "loading"
+    : error
+      ? "error"
+      : visibleTags.length === 0
+        ? tagQuery.trim()
+          ? "no-matches"
+          : "empty"
+        : "ready";
+
+  const categoryState = loading
+    ? "loading"
+    : error
+      ? "error"
+      : visibleCategories.length === 0
+        ? categoryQuery.trim()
+          ? "no-matches"
+          : "empty"
+        : "ready";
+
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-3 px-3 pt-16 pb-24 md:px-6">
-      <TabGroup selectedIndex={tabIndex} onChange={setTabIndex}>
+      <TabGroup
+        selectedIndex={tabIndex}
+        onChange={(index) => {
+          setTabIndex(index);
+        }}
+      >
         <TabList className="flex border border-foreground/20">
           <Tab className={tabClassName}>
             tags{" "}
@@ -204,40 +293,147 @@ export default function Tags() {
         </TabList>
         <TabPanels className="mt-2">
           <TabPanel className="focus:outline-none">
-            <TagList
-              tags={visibleTags}
-              categories={categories}
-              filter={activeFilter}
-              sortBy={sortBy}
-              loading={loading}
-              error={error}
-              onFilterChange={setTagFilter}
-              onSortChange={setSortBy}
-              onRetry={reload}
-              onCreate={openNewTag}
-              onEdit={(tag) => {
-                setEditingTag(tag);
-                setTagFormSession((session) => session + 1);
-                setTagFormOpen(true);
-              }}
-              onDelete={setDeletingTag}
-            />
+            <div className="flex flex-col">
+              <ContentHeader
+                onNew={openNewTag}
+                count={{
+                  shown: visibleTags.length,
+                  total: tags.length,
+                  singular: "TAG",
+                  plural: "TAGS",
+                }}
+                search={{
+                  value: tagSearch,
+                  onChange: setTagSearch,
+                  enabled: tabIndex === 0 && !dialogOpen,
+                }}
+                filter={{
+                  label: "CATEGORY",
+                  options: filterOptions,
+                  value: activeFilter,
+                  onChange: setTagFilter,
+                }}
+                sort={{
+                  options: sortOptions,
+                  value: sortBy,
+                  onChange: (value) => setSortBy(value as SortBy),
+                }}
+              />
+
+              <ContentList
+                state={tagState}
+                error={error}
+                query={tagQuery.trim()}
+                onRetry={reload}
+                onClearSearch={() => setTagSearch("")}
+                emptyMessage="No tags yet. Press N to create one."
+              >
+                <ul className="divide-y divide-foreground/20">
+                  {visibleTags.map((tag) => {
+                    const category = tag.categoryId
+                      ? categoryById.get(tag.categoryId)
+                      : undefined;
+                    const rate = formatRate(tag.billingRate);
+
+                    return (
+                      <ContentRow
+                        key={tag.id}
+                        color={tag.color}
+                        title={tag.name}
+                        subtitle={
+                          <span className="flex min-w-0 flex-wrap items-center gap-2">
+                            <span className="whitespace-nowrap">
+                              {category?.name ?? "UNCATEGORIZED"}
+                            </span>
+                            {tag.billable ? (
+                              <ContentBadge>
+                                billable{rate ? ` ${rate}` : ""}
+                              </ContentBadge>
+                            ) : null}
+                          </span>
+                        }
+                        trailing={<LastUsed date={tag.lastUsedAt} />}
+                        onOpen={() => openEditTag(tag)}
+                        manage={{
+                          ariaLabel: `Manage ${tag.name}`,
+                          items: [
+                            {
+                              label: "Edit",
+                              onSelect: () => openEditTag(tag),
+                            },
+                            {
+                              label: "Delete",
+                              onSelect: () => setDeletingTag(tag),
+                            },
+                          ],
+                        }}
+                      />
+                    );
+                  })}
+                </ul>
+              </ContentList>
+            </div>
           </TabPanel>
+
           <TabPanel className="focus:outline-none">
-            <CategoryList
-              categories={categories}
-              tagCounts={tagCounts}
-              loading={loading}
-              error={error}
-              onRetry={reload}
-              onCreate={openNewCategory}
-              onEdit={(category) => {
-                setEditingCategory(category);
-                setCategoryFormSession((session) => session + 1);
-                setCategoryFormOpen(true);
-              }}
-              onDelete={setDeletingCategory}
-            />
+            <div className="flex flex-col">
+              <ContentHeader
+                onNew={openNewCategory}
+                count={{
+                  shown: visibleCategories.length,
+                  total: categories.length,
+                  singular: "CATEGORY",
+                  plural: "CATEGORIES",
+                }}
+                search={{
+                  value: categorySearch,
+                  onChange: setCategorySearch,
+                  enabled: tabIndex === 1 && !dialogOpen,
+                }}
+              />
+
+              <ContentList
+                state={categoryState}
+                error={error}
+                query={categoryQuery.trim()}
+                onRetry={reload}
+                onClearSearch={() => setCategorySearch("")}
+                emptyMessage="No categories yet. Press N to create one."
+              >
+                <ul className="divide-y divide-foreground/20">
+                  {visibleCategories.map((category) => {
+                    const count = tagCounts.get(category.id) ?? 0;
+
+                    return (
+                      <ContentRow
+                        key={category.id}
+                        color={category.color}
+                        title={category.name}
+                        trailing={
+                          <span className="whitespace-nowrap uppercase">
+                            {count} {count === 1 ? "tag" : "tags"}
+                          </span>
+                        }
+                        onOpen={() => openEditCategory(category)}
+                        manage={{
+                          ariaLabel: `Manage ${category.name}`,
+                          items: [
+                            {
+                              label: "Edit",
+                              onSelect: () => openEditCategory(category),
+                            },
+                            {
+                              label: "Delete",
+                              onSelect: () => setDeletingCategory(category),
+                            },
+                          ],
+                        }}
+                      />
+                    );
+                  })}
+                </ul>
+              </ContentList>
+            </div>
           </TabPanel>
         </TabPanels>
       </TabGroup>

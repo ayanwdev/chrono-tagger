@@ -1,16 +1,9 @@
 "use client";
 
-import {
-  Field,
-  Label,
-  Listbox,
-  ListboxButton,
-  ListboxOption,
-  ListboxOptions,
-  Switch,
-} from "@headlessui/react";
+import { Field, Label, Switch } from "@headlessui/react";
 import { cn } from "cn";
 import { useState, type FormEvent, type KeyboardEvent } from "react";
+import Dropdown from "@/components/dropdown";
 import Down from "@/components/icons/down";
 import KbdShortcut from "@/components/shortcut";
 import type { Category } from "@/lib/managers/category";
@@ -219,48 +212,33 @@ const TagForm = ({
           </div>
 
           <div className={fieldClassName}>
-            <Listbox
-              value={categoryId}
-              onChange={(value) => {
-                setCategoryId(value);
-                clearFieldError("categoryId");
-              }}
+            <span className={labelClassName}>category</span>
+            <Dropdown
+              variant="content"
+              anchor="bottom start"
+              triggerLabel="Category"
               disabled={pending}
-            >
-              <Label className={labelClassName}>category</Label>
-              <ListboxButton
-                aria-label="Category"
-                className={cn(
-                  "flex w-full cursor-pointer items-center justify-between gap-2 border border-foreground/20 bg-transparent p-2 uppercase",
-                  focusRing,
-                )}
-              >
-                <span className="truncate" title={selectedCategory.name}>
-                  {selectedCategory.name}
+              className={cn(
+                "flex w-full cursor-pointer items-center justify-between gap-2 border border-foreground/20 bg-transparent p-2 uppercase",
+                focusRing,
+              )}
+              name={
+                <span className="flex w-full min-w-0 items-center justify-between gap-2">
+                  <span className="truncate" title={selectedCategory.name}>
+                    {selectedCategory.name}
+                  </span>
+                  <Down />
                 </span>
-                <Down />
-              </ListboxButton>
-              <ListboxOptions
-                anchor="bottom start"
-                className="z-50 mt-1 max-h-60 min-w-48 overflow-auto border border-foreground/20 bg-background p-1"
-              >
-                {categoryOptions.map((option) => (
-                  <ListboxOption
-                    key={option.id || "none"}
-                    value={option.id}
-                    className={({ focus, selected }) =>
-                      cn(
-                        "cursor-pointer p-1 px-2 whitespace-nowrap uppercase",
-                        focus && "bg-foreground text-background",
-                        selected && !focus && "bg-foreground/10",
-                      )
-                    }
-                  >
-                    {option.name}
-                  </ListboxOption>
-                ))}
-              </ListboxOptions>
-            </Listbox>
+              }
+              buttons={categoryOptions.map((option) => ({
+                text: option.name,
+                selected: option.id === categoryId,
+                onClick: () => {
+                  setCategoryId(option.id);
+                  clearFieldError("categoryId");
+                },
+              }))}
+            />
             {categories.length === 0 ? (
               <button
                 type="button"

@@ -27,7 +27,8 @@ import {
   primaryButtonClassName,
   quietButtonClassName,
 } from "../../tags/_components/ui";
-import { formatRelativeTime, isHexColor } from "../../tags/_components/utils";
+import { formatRelativeTime } from "@/lib/format";
+import { isHexColor } from "../../tags/_components/utils";
 import DeadlineInput from "./DeadlineInput";
 import DurationInput from "./DurationInput";
 

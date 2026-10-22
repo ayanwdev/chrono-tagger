@@ -43,7 +43,7 @@ const NavDropdown = () => {
 
 const NavBar = () => {
   return (
-    <nav className="fixed top-0 left-0 flex w-full justify-between">
+    <nav className="fixed top-0 left-0 flex w-full justify-between bg-slate-950">
       <section className="flex">
         <div className="flex items-center pr-2 uppercase">
           <span className="px-2">{"*"}</span>
@@ -57,7 +57,6 @@ const NavBar = () => {
             {links.map((link) => (
               <NavLink key={link.href} href={link.href} text={link.text} />
             ))}
-            <KbdShortcut text="shift+tab" />
           </div>
         </AuthGuard>
       </section>
