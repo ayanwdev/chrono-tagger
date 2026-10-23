@@ -124,6 +124,10 @@ export default function Home() {
     }
 
     if (lastResult) {
+      if (lastResult.truncated) {
+        return "SAVED 24H 00M (CAPPED AT 24H)";
+      }
+
       return lastResult.counted
         ? `SAVED ${formatSavedDuration(lastResult.durationSec)}`
         : "UNDER 1M, SAVED BUT NOT COUNTED";
@@ -146,8 +150,11 @@ export default function Home() {
               focusRing,
             )}
           >
-            {names.projects[0] ? (
-              <SelectionLine label="project" value={names.projects[0]} />
+            {names.projects.length > 0 ? (
+              <SelectionLine
+                label="projects"
+                value={names.projects.join(", ")}
+              />
             ) : null}
             {names.tags.length > 0 ? (
               <SelectionLine label="tags" value={names.tags.join(", ")} />

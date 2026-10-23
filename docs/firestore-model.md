@@ -7,7 +7,7 @@ users/{uid}                              // profile + settings
   weekStart: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun"   // default "mon"
   createdAt: serverTimestamp
 
-  users/{uid}/categories/{id} [implemented]
+users/{uid}/categories/{id} [implemented]
   name: string (1-32)
   color: hex color
   createdAt, modifiedAt: serverTimestamp
@@ -57,22 +57,22 @@ users/{uid}/state/activeTimer            // exists only while a timer is running
   startedAt: timestamp                   // client time (Timestamp.now())
   tagIds: string[]                       // max 2
   bookIds: string[]                      // max 4
-  projectId?: string                     // max 1, omitted when none
+  projectIds: string[]                   // CHANGED: was projectId. max 2, [] when none
   pausedAt?: timestamp                   // present only while paused (the open pause)
   pauses: { start: timestamp, end: timestamp }[]   // CLOSED pauses only, max 200, [] at start
 
 users/{uid}/sessions/{id}                // id from newId("session")
   startedAt, endedAt: timestamp          // UTC
-  pauses: { start: timestamp, end: timestamp }[]   // NEW. normalized, sorted, non-overlapping, inside [startedAt, endedAt], [] if none
-  pausedSec: number                      // NEW. derived: floor(sum of pauses in ms / 1000)
-  durationSec: number                    // CHANGED: floor((endedAt - startedAt - pausedMs) / 1000), never negative
+  pauses: { start: timestamp, end: timestamp }[]   // normalized, sorted, non-overlapping, inside [startedAt, endedAt], [] if none
+  pausedSec: number                      // derived: floor(sum of pauses in ms / 1000)
+  durationSec: number                    // floor((endedAt - startedAt - pausedMs) / 1000), 1..86400
   counted: boolean                       // durationSec >= 60, set on write
   tagIds: string[]                       // max 2
   categoryIds: string[]                  // snapshot of the tags' categoryId, deduped, max 2
   bookIds: string[]                      // max 4
-  projectId?: string
+  projectIds: string[]                   // CHANGED: was projectId. max 2, [] when none
   billingRateSnapshot?: number
-  note?: string
+  note?: string                          // trimmed, 1..500 chars, omitted when empty
   createdAt, modifiedAt: serverTimestamp
   deletedAt: timestamp | null
 ```

@@ -6,9 +6,7 @@ import {
   deleteField,
   doc,
   getDoc,
-  increment,
   onSnapshot,
-  serverTimestamp,
   setDoc,
   updateDoc,
   writeBatch,
@@ -16,18 +14,18 @@ import {
   type Unsubscribe,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { isId, newId } from "@/lib/id";
+import { isId } from "@/lib/id";
+import { createSessionManager } from "@/lib/managers/session";
 import {
   MAX_PAUSES,
+  MAX_SESSION_SEC,
+  SELECTION_LIMITS,
   computeSessionTimes,
-  isCounted,
-  pickBillingRate,
-  snapshotCategoryIds,
   sumPausesMs,
   type Pause,
 } from "@/lib/session-utils";
 
-export const TIMER_LIMITS = { tags: 2, books: 4, projects: 1 } as const;
+export const TIMER_LIMITS = SELECTION_LIMITS;
 
 export type TimerSelection = {
   tagIds: string[];
@@ -49,6 +47,7 @@ export type StopResult = {
   durationSec: number;
   pausedSec: number;
   counted: boolean;
+  truncated: boolean;
 };
 
 export type TimerErrorCode =
@@ -135,9 +134,6 @@ function toPauses(value: unknown): Pause[] {
 }
 
 function toActiveTimer(data: DocumentData): ActiveTimer {
-  const projectId =
-    typeof data.projectId === "string" ? data.projectId : undefined;
-
   return {
     startedAt: toDate(data.startedAt) ?? new Date(0),
     selection: {
@@ -147,7 +143,9 @@ function toActiveTimer(data: DocumentData): ActiveTimer {
       bookIds: Array.isArray(data.bookIds)
         ? data.bookIds.filter((id): id is string => typeof id === "string")
         : [],
-      projectIds: projectId ? [projectId] : [],
+      projectIds: Array.isArray(data.projectIds)
+        ? data.projectIds.filter((id): id is string => typeof id === "string")
+        : [],
     },
     pausedAt: toDate(data.pausedAt),
     pauses: toPauses(data.pauses),
@@ -229,20 +227,8 @@ function selectionToDocument(selection: TimerSelection): DocumentData {
   return {
     tagIds: selection.tagIds,
     bookIds: selection.bookIds,
-    ...(selection.projectIds[0] !== undefined
-      ? { projectId: selection.projectIds[0] }
-      : {}),
+    projectIds: selection.projectIds,
   };
-}
-
-function toPauseTimestamps(pauses: Pause[]): Array<{
-  start: Timestamp;
-  end: Timestamp;
-}> {
-  return pauses.map((pause) => ({
-    start: Timestamp.fromDate(pause.start),
-    end: Timestamp.fromDate(pause.end),
-  }));
 }
 
 export function getElapsedSec(timer: ActiveTimer, nowMs: number): number {
@@ -267,7 +253,6 @@ export function createTimerManager(uid: string): TimerManager {
   const tagsRef = collection(db, "users", ownerId, "tags");
   const booksRef = collection(db, "users", ownerId, "books");
   const projectsRef = collection(db, "users", ownerId, "projects");
-  const sessionsRef = collection(db, "users", ownerId, "sessions");
 
   const assertSelectionItems = async (
     selection: TimerSelection,
@@ -418,10 +403,7 @@ export function createTimerManager(uid: string): TimerManager {
       await updateDoc(timerRef, {
         tagIds: normalized.tagIds,
         bookIds: normalized.bookIds,
-        projectId:
-          normalized.projectIds[0] === undefined
-            ? deleteField()
-            : normalized.projectIds[0],
+        projectIds: normalized.projectIds,
       });
     } catch (err) {
       throw mapFirebaseError(err);
@@ -437,10 +419,18 @@ export function createTimerManager(uid: string): TimerManager {
       }
 
       const timer = toActiveTimer(snapshot.data());
-      const endedAt = timer.pausedAt
+      let endedAt = timer.pausedAt
         ? Timestamp.fromDate(timer.pausedAt)
         : Timestamp.now();
-      const { pauses, pausedSec, durationSec } = computeSessionTimes({
+      let truncated = false;
+      const latestEndMs = timer.startedAt.getTime() + MAX_SESSION_SEC * 1000;
+
+      if (endedAt.toMillis() > latestEndMs) {
+        endedAt = Timestamp.fromMillis(latestEndMs);
+        truncated = true;
+      }
+
+      const { durationSec } = computeSessionTimes({
         startedAtMs: timer.startedAt.getTime(),
         endedAtMs: endedAt.toMillis(),
         pauses: timer.pauses,
@@ -451,99 +441,32 @@ export function createTimerManager(uid: string): TimerManager {
         return null;
       }
 
-      const [tagSnapshots, bookSnapshots, projectSnapshots] = await Promise.all(
-        [
-          Promise.all(
-            timer.selection.tagIds.map((id) => getDoc(doc(tagsRef, id))),
-          ),
-          Promise.all(
-            timer.selection.bookIds.map((id) => getDoc(doc(booksRef, id))),
-          ),
-          Promise.all(
-            timer.selection.projectIds.map((id) =>
-              getDoc(doc(projectsRef, id)),
-            ),
-          ),
-        ],
+      const sessionManager = createSessionManager(ownerId);
+      const prepared = await sessionManager.prepareSessionCreate(
+        {
+          startedAt: timer.startedAt,
+          endedAt: endedAt.toDate(),
+          pauses: timer.pauses,
+          tagIds: timer.selection.tagIds,
+          bookIds: timer.selection.bookIds,
+          projectIds: timer.selection.projectIds,
+          note: opts?.note,
+        },
+        { lenient: true },
       );
 
-      const tags = tagSnapshots
-        .filter((item) => item.exists())
-        .map((item) => {
-          const data = item.data();
-
-          return {
-            categoryId:
-              typeof data.categoryId === "string" ? data.categoryId : undefined,
-            billable: data.billable === true,
-            billingRate:
-              typeof data.billingRate === "number"
-                ? data.billingRate
-                : undefined,
-          };
-        });
-      const counted = isCounted(durationSec);
-      const note = typeof opts?.note === "string" ? opts.note.trim() : "";
-      const categoryIds = snapshotCategoryIds(tags);
-      const billingRateSnapshot = pickBillingRate(tags);
-
-      const sessionId = newId("session");
-      const sessionRef = doc(sessionsRef, sessionId);
       const batch = writeBatch(db);
-
-      batch.set(sessionRef, {
-        startedAt: Timestamp.fromDate(timer.startedAt),
-        endedAt,
-        pauses: toPauseTimestamps(pauses),
-        pausedSec,
-        durationSec,
-        counted,
-        tagIds: timer.selection.tagIds,
-        categoryIds,
-        bookIds: timer.selection.bookIds,
-        ...(timer.selection.projectIds[0] !== undefined
-          ? { projectId: timer.selection.projectIds[0] }
-          : {}),
-        ...(billingRateSnapshot !== undefined ? { billingRateSnapshot } : {}),
-        ...(note ? { note } : {}),
-        createdAt: serverTimestamp(),
-        modifiedAt: serverTimestamp(),
-        deletedAt: null,
-      });
-
+      prepared.apply(batch);
       batch.delete(timerRef);
-
-      for (const item of tagSnapshots) {
-        if (item.exists()) {
-          batch.update(item.ref, {
-            lastUsedAt: endedAt,
-            modifiedAt: serverTimestamp(),
-          });
-        }
-      }
-
-      for (const item of bookSnapshots) {
-        if (item.exists()) {
-          batch.update(item.ref, {
-            lastUsedAt: endedAt,
-            modifiedAt: serverTimestamp(),
-          });
-        }
-      }
-
-      for (const item of projectSnapshots) {
-        if (item.exists()) {
-          batch.update(item.ref, {
-            lastUsedAt: endedAt,
-            modifiedAt: serverTimestamp(),
-            ...(counted ? { spentSec: increment(durationSec) } : {}),
-          });
-        }
-      }
-
       await batch.commit();
 
-      return { sessionId, durationSec, pausedSec, counted };
+      return {
+        sessionId: prepared.session.id,
+        durationSec: prepared.session.durationSec,
+        pausedSec: prepared.session.pausedSec,
+        counted: prepared.session.counted,
+        truncated,
+      };
     } catch (err) {
       throw mapFirebaseError(err);
     }
@@ -570,23 +493,17 @@ export function createTimerManager(uid: string): TimerManager {
 
 /**
  * Security Rules for users/{uid}/state/activeTimer:
- * - owner only; tagIds.size() <= 2, bookIds.size() <= 4
- * - projectId is a string when present
- * - tagIds / bookIds / projectId ids use the TAG_ / BOOK_ / PRJ_ prefixes
+ * - owner only; tagIds.size() <= 2, bookIds.size() <= 4,
+ *   projectIds.size() <= 2
+ * - tagIds / bookIds / projectIds ids use the TAG_ / BOOK_ / PRJ_ prefixes
  *   (the client validates prefixes; Firestore Rules cannot iterate a list)
  * - pauses is a list with size() <= 200
  * - pausedAt is a timestamp when present
  *
- * Security Rules for users/{uid}/sessions:
- * - pauses is a list with size() <= 200; pausedSec is an int >= 0
- * - counted == (durationSec >= 60)
- * - abs((endedAt - startedAt) in seconds - (durationSec + pausedSec)) <= 2
- * - endedAt >= startedAt; modifiedAt == request.time
- * - Rules cannot verify pausedSec against the pause array contents, so that
- *   part is client-trusted.
+ * Security Rules for users/{uid}/sessions live in lib/managers/session.ts.
  *
- * The owner may update lastUsedAt on tags, books and projects, and spentSec on
- * projects only by a non-negative increment.
- *
- * Indexes: no new indexes are needed.
+ * The owner may update lastUsedAt on tags and books, and lastUsedAt or
+ * spentSec on projects. Project spentSec may move in either direction by up to
+ * 86,400 seconds per write because editing or deleting a session reverses its
+ * contribution.
  */

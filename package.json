@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "prettier . --write && eslint"
+    "lint": "prettier . --write && eslint",
+    "test": "bun test lib",
+    "test:rules": "firebase emulators:exec --only firestore \"bun test tests/rules\"",
+    "test:manager": "firebase emulators:exec --only firestore \"bun test tests/manager\""
   },
   "dependencies": {
     "@headlessui/react": "^2.2.10",
@@ -19,7 +22,9 @@
     "react-dom": "19.3.0"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@tailwindcss/turbopack": "^4",
+    "@types/bun": "^1.4.4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

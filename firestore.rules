@@ -38,8 +38,53 @@ service cloud.firestore {
       return !('deletedAt' in data) || isTimestampOrNull(data.deletedAt);
     }
 
-    function validProjectIds(data) {
-      return !('projectId' in data) || isString(data.projectId, 1, 128);
+    function affectedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    function idsOk(list, prefix, max) {
+      return list is list
+        && list.size() <= max
+        && list.toSet().size() == list.size()
+        && (list.size() < 1 || list[0].matches('^' + prefix + '_[A-Za-z0-9]{20}$'))
+        && (list.size() < 2 || list[1].matches('^' + prefix + '_[A-Za-z0-9]{20}$'))
+        && (list.size() < 3 || list[2].matches('^' + prefix + '_[A-Za-z0-9]{20}$'))
+        && (list.size() < 4 || list[3].matches('^' + prefix + '_[A-Za-z0-9]{20}$'));
+    }
+
+    function validSession(data) {
+      return data.keys().hasOnly([
+          'startedAt', 'endedAt', 'pauses', 'pausedSec', 'durationSec',
+          'counted', 'tagIds', 'categoryIds', 'bookIds', 'projectIds',
+          'billingRateSnapshot', 'note', 'createdAt', 'modifiedAt', 'deletedAt'
+        ])
+        && data.keys().hasAll([
+          'startedAt', 'endedAt', 'pauses', 'pausedSec', 'durationSec',
+          'counted', 'tagIds', 'categoryIds', 'bookIds', 'projectIds',
+          'createdAt', 'modifiedAt', 'deletedAt'
+        ])
+        && data.startedAt is timestamp
+        && data.endedAt is timestamp
+        && data.endedAt > data.startedAt
+        && data.endedAt <= request.time + duration.value(5, 'm')
+        && (data.endedAt.toMillis() - data.startedAt.toMillis()) <= 86400000
+        && data.durationSec is int
+        && data.durationSec >= 1
+        && data.durationSec <= 86400
+        && isNonNegativeInt(data.pausedSec)
+        && math.abs((data.endedAt.toMillis() - data.startedAt.toMillis()) / 1000 - (data.durationSec + data.pausedSec)) <= 2
+        && data.counted is bool
+        && data.counted == (data.durationSec >= 60)
+        && data.pauses is list
+        && data.pauses.size() <= 200
+        && idsOk(data.tagIds, 'TAG', 2)
+        && idsOk(data.categoryIds, 'CAT', 2)
+        && idsOk(data.bookIds, 'BOOK', 4)
+        && idsOk(data.projectIds, 'PRJ', 2)
+        && (!('billingRateSnapshot' in data) || (data.billingRateSnapshot is number && data.billingRateSnapshot >= 0))
+        && (!('note' in data) || (data.note is string && data.note.size() >= 1 && data.note.size() <= 500))
+        && data.modifiedAt == request.time
+        && (data.deletedAt == null || data.deletedAt is timestamp);
     }
 
     function validTagIds(data, max) {
@@ -126,6 +171,10 @@ service cloud.firestore {
         && validDeletedAt(request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.modifiedAt == request.time;
+      allow update: if isOwner(uid)
+        && affectedKeys().hasOnly(['lastUsedAt'])
+        && request.resource.data.lastUsedAt is timestamp
+        && request.resource.data.lastUsedAt <= request.time + duration.value(5, 'm');
       allow delete: if false;
     }
 
@@ -153,6 +202,10 @@ service cloud.firestore {
         && validDeletedAt(request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.modifiedAt == request.time;
+      allow update: if isOwner(uid)
+        && affectedKeys().hasOnly(['lastUsedAt'])
+        && request.resource.data.lastUsedAt is timestamp
+        && request.resource.data.lastUsedAt <= request.time + duration.value(5, 'm');
       allow delete: if false;
     }
 
@@ -192,6 +245,10 @@ service cloud.firestore {
         && validDeletedAt(request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.modifiedAt == request.time;
+      allow update: if isOwner(uid)
+        && affectedKeys().hasOnly(['lastUsedAt', 'spentSec'])
+        && (!affectedKeys().hasAny(['lastUsedAt']) || (request.resource.data.lastUsedAt is timestamp && request.resource.data.lastUsedAt <= request.time + duration.value(5, 'm')))
+        && (!affectedKeys().hasAny(['spentSec']) || (request.resource.data.spentSec is int && request.resource.data.spentSec >= 0 && math.abs(request.resource.data.spentSec - resource.data.spentSec) <= 86400));
       allow delete: if false;
     }
 
@@ -229,73 +286,12 @@ service cloud.firestore {
     match /users/{uid}/sessions/{id} {
       allow read: if isOwner(uid);
       allow create: if isOwner(uid)
-        && request.resource.data.keys().hasOnly([
-          'startedAt', 'endedAt', 'pauses', 'pausedSec', 'durationSec',
-          'counted', 'tagIds', 'categoryIds', 'bookIds', 'projectId',
-          'billingRateSnapshot', 'note', 'createdAt', 'modifiedAt', 'deletedAt'
-        ])
-        && request.resource.data.keys().hasAll([
-          'startedAt', 'endedAt', 'pauses', 'pausedSec', 'durationSec',
-          'counted', 'tagIds', 'categoryIds', 'bookIds', 'createdAt',
-          'modifiedAt', 'deletedAt'
-        ])
-        && request.resource.data.startedAt is timestamp
-        && request.resource.data.endedAt is timestamp
-        && request.resource.data.endedAt >= request.resource.data.startedAt
-        && request.resource.data.pauses is list
-        && request.resource.data.pauses.size() <= 200
-        && isNonNegativeInt(request.resource.data.pausedSec)
-        && request.resource.data.durationSec is int
-        && request.resource.data.durationSec >= 0
-        && (request.resource.data.endedAt.toMillis() - request.resource.data.startedAt.toMillis()) >=
-          ((request.resource.data.durationSec + request.resource.data.pausedSec) * 1000 - 2000)
-        && (request.resource.data.endedAt.toMillis() - request.resource.data.startedAt.toMillis()) <=
-          ((request.resource.data.durationSec + request.resource.data.pausedSec) * 1000 + 2000)
-        && request.resource.data.counted is bool
-        && request.resource.data.counted == (request.resource.data.durationSec >= 60)
-        && validTagIds(request.resource.data, 2)
-        && validCategoryIds(request.resource.data, 2)
-        && validBookIds(request.resource.data, 4)
-        && validProjectIds(request.resource.data)
-        && (!('billingRateSnapshot' in request.resource.data) || isNonNegativeInt(request.resource.data.billingRateSnapshot))
-        && (!('note' in request.resource.data) || isString(request.resource.data.note, 0, 2000))
-        && validDeletedAt(request.resource.data)
+        && validSession(request.resource.data)
         && request.resource.data.createdAt == request.time
-        && request.resource.data.modifiedAt == request.time;
+        && request.resource.data.deletedAt == null;
       allow update: if isOwner(uid)
-        && request.resource.data.keys().hasOnly([
-          'startedAt', 'endedAt', 'pauses', 'pausedSec', 'durationSec',
-          'counted', 'tagIds', 'categoryIds', 'bookIds', 'projectId',
-          'billingRateSnapshot', 'note', 'createdAt', 'modifiedAt', 'deletedAt'
-        ])
-        && request.resource.data.keys().hasAll([
-          'startedAt', 'endedAt', 'pauses', 'pausedSec', 'durationSec',
-          'counted', 'tagIds', 'categoryIds', 'bookIds', 'createdAt',
-          'modifiedAt', 'deletedAt'
-        ])
-        && request.resource.data.startedAt is timestamp
-        && request.resource.data.endedAt is timestamp
-        && request.resource.data.endedAt >= request.resource.data.startedAt
-        && request.resource.data.pauses is list
-        && request.resource.data.pauses.size() <= 200
-        && isNonNegativeInt(request.resource.data.pausedSec)
-        && request.resource.data.durationSec is int
-        && request.resource.data.durationSec >= 0
-        && (request.resource.data.endedAt.toMillis() - request.resource.data.startedAt.toMillis()) >=
-          ((request.resource.data.durationSec + request.resource.data.pausedSec) * 1000 - 2000)
-        && (request.resource.data.endedAt.toMillis() - request.resource.data.startedAt.toMillis()) <=
-          ((request.resource.data.durationSec + request.resource.data.pausedSec) * 1000 + 2000)
-        && request.resource.data.counted is bool
-        && request.resource.data.counted == (request.resource.data.durationSec >= 60)
-        && validTagIds(request.resource.data, 2)
-        && validCategoryIds(request.resource.data, 2)
-        && validBookIds(request.resource.data, 4)
-        && validProjectIds(request.resource.data)
-        && (!('billingRateSnapshot' in request.resource.data) || isNonNegativeInt(request.resource.data.billingRateSnapshot))
-        && (!('note' in request.resource.data) || isString(request.resource.data.note, 0, 2000))
-        && validDeletedAt(request.resource.data)
-        && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.modifiedAt == request.time;
+        && validSession(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if false;
     }
 
@@ -303,19 +299,17 @@ service cloud.firestore {
       allow read: if isOwner(uid);
       allow create, update: if isOwner(uid)
         && request.resource.data.keys().hasOnly([
-          'startedAt', 'tagIds', 'bookIds', 'projectId', 'pausedAt', 'pauses'
+          'startedAt', 'tagIds', 'bookIds', 'projectIds', 'pausedAt', 'pauses'
         ])
         && request.resource.data.keys().hasAll([
-          'startedAt', 'tagIds', 'bookIds', 'pauses'
+          'startedAt', 'tagIds', 'bookIds', 'projectIds', 'pauses'
         ])
         && request.resource.data.startedAt is timestamp
-        && request.resource.data.tagIds is list
-        && request.resource.data.tagIds.size() <= 2
-        && request.resource.data.bookIds is list
-        && request.resource.data.bookIds.size() <= 4
+        && idsOk(request.resource.data.tagIds, 'TAG', 2)
+        && idsOk(request.resource.data.bookIds, 'BOOK', 4)
+        && idsOk(request.resource.data.projectIds, 'PRJ', 2)
         && request.resource.data.pauses is list
         && request.resource.data.pauses.size() <= 200
-        && validProjectIds(request.resource.data)
         && (!('pausedAt' in request.resource.data) || request.resource.data.pausedAt is timestamp);
       allow delete: if isOwner(uid);
     }
