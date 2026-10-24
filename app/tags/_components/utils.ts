@@ -1,5 +1,6 @@
 import { BookError } from "@/lib/managers/book";
 import { CategoryError } from "@/lib/managers/category";
+import { GoalError } from "@/lib/managers/goal";
 import { ProjectError } from "@/lib/managers/project";
 import { TagError } from "@/lib/managers/tag";
 
@@ -47,6 +48,7 @@ export function errorMessage(err: unknown, fallback: string): string {
     err instanceof TagError ||
     err instanceof CategoryError ||
     err instanceof BookError ||
+    err instanceof GoalError ||
     err instanceof ProjectError
   ) {
     return err.message;

@@ -8,6 +8,7 @@ import {
   getDocs,
   increment,
   limit,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -17,6 +18,7 @@ import {
   type DocumentData,
   type DocumentSnapshot,
   type QueryConstraint,
+  type Unsubscribe,
   type WriteBatch,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -137,6 +139,11 @@ export type SessionManager = {
     filters: SessionFilters,
     opts?: { maxDocs?: number },
   ) => Promise<{ sessions: Session[]; truncated: boolean }>;
+  subscribeSessions: (
+    filters: { from: Date; to?: Date; countedOnly?: boolean },
+    onChange: (sessions: Session[]) => void,
+    onError: (error: SessionError) => void,
+  ) => Unsubscribe;
 };
 
 type SessionSelection = {
@@ -1160,6 +1167,49 @@ export function createSessionManager(uid: string): SessionManager {
     }
   };
 
+  const subscribeSessions = (
+    filters: { from: Date; to?: Date; countedOnly?: boolean },
+    onChange: (sessions: Session[]) => void,
+    onError: (error: SessionError) => void,
+  ): Unsubscribe => {
+    if (
+      !(filters?.from instanceof Date) ||
+      Number.isNaN(filters.from.getTime())
+    ) {
+      throw new SessionError(
+        "validation",
+        "Start time is invalid.",
+        "startedAt",
+      );
+    }
+
+    const constraints: QueryConstraint[] = [where("deletedAt", "==", null)];
+
+    if (filters.countedOnly) {
+      constraints.push(where("counted", "==", true));
+    }
+
+    constraints.push(
+      where("startedAt", ">=", Timestamp.fromDate(filters.from)),
+    );
+
+    if (filters.to !== undefined) {
+      constraints.push(where("startedAt", "<", Timestamp.fromDate(filters.to)));
+    }
+
+    constraints.push(orderBy("startedAt", "desc"), limit(2000));
+
+    return onSnapshot(
+      query(sessionsRef, ...constraints),
+      (snapshot) => {
+        onChange(snapshot.docs.map(toSession));
+      },
+      (err) => {
+        onError(mapFirebaseError(err));
+      },
+    );
+  };
+
   return {
     prepareSessionCreate,
     createSession,
@@ -1169,6 +1219,7 @@ export function createSessionManager(uid: string): SessionManager {
     restoreSession,
     listSessions,
     listSessionsInRange,
+    subscribeSessions,
   };
 }
 

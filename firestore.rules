@@ -87,16 +87,34 @@ service cloud.firestore {
         && (data.deletedAt == null || data.deletedAt is timestamp);
     }
 
-    function validTagIds(data, max) {
-      return !('tagIds' in data) || (data.tagIds is list && data.tagIds.size() <= max);
-    }
-
-    function validBookIds(data, max) {
-      return !('bookIds' in data) || (data.bookIds is list && data.bookIds.size() <= max);
-    }
-
-    function validCategoryIds(data, max) {
-      return !('categoryIds' in data) || (data.categoryIds is list && data.categoryIds.size() <= max);
+    function validGoal(data, id) {
+      return data.keys().hasOnly([
+          'period', 'name', 'targetSec', 'tagIds', 'categoryIds', 'bookIds',
+          'streakTargetDays', 'createdAt', 'modifiedAt', 'deletedAt'
+        ])
+        && data.keys().hasAll([
+          'period', 'targetSec', 'tagIds', 'categoryIds', 'bookIds',
+          'createdAt', 'modifiedAt', 'deletedAt'
+        ])
+        && (id == 'primary'
+          ? (data.period == 'primary'
+            && data.tagIds.size() == 0
+            && data.categoryIds.size() == 0
+            && data.bookIds.size() == 0
+            && (!('streakTargetDays' in data) || (data.streakTargetDays is int && data.streakTargetDays >= 1 && data.streakTargetDays <= 365)))
+          : (id.matches('^GOAL_[A-Za-z0-9]{20}$')
+            && data.period in ['daily', 'weekly', 'monthly']
+            && !('streakTargetDays' in data)
+            && data.tagIds.size() + data.categoryIds.size() + data.bookIds.size() >= 1))
+        && idsOk(data.tagIds, 'TAG', 2)
+        && idsOk(data.categoryIds, 'CAT', 2)
+        && idsOk(data.bookIds, 'BOOK', 2)
+        && data.targetSec is int
+        && data.targetSec >= 60
+        && data.targetSec <= (data.period == 'weekly' ? 604800 : (data.period == 'monthly' ? 2678400 : 86400))
+        && (!('name' in data) || (data.name is string && data.name.size() >= 1 && data.name.size() <= 32))
+        && data.modifiedAt == request.time
+        && (data.deletedAt == null || data.deletedAt is timestamp);
     }
 
     match /users/{uid} {
@@ -252,34 +270,17 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Rules cannot count documents, so the 20-goal cap and duplicate detection
+    // live only in the goal manager.
     match /users/{uid}/goals/{id} {
       allow read: if isOwner(uid);
       allow create: if isOwner(uid)
-        && request.resource.data.keys().hasOnly([
-          'period', 'targetSec', 'tagIds', 'categoryIds', 'bookIds',
-          'createdAt', 'modifiedAt', 'deletedAt'
-        ])
-        && isEnum(request.resource.data.period, ['daily', 'weekly', 'monthly'])
-        && isNonNegativeInt(request.resource.data.targetSec)
-        && validTagIds(request.resource.data, 2)
-        && validCategoryIds(request.resource.data, 2)
-        && validBookIds(request.resource.data, 2)
-        && validDeletedAt(request.resource.data)
+        && validGoal(request.resource.data, id)
         && request.resource.data.createdAt == request.time
-        && request.resource.data.modifiedAt == request.time;
+        && request.resource.data.deletedAt == null;
       allow update: if isOwner(uid)
-        && request.resource.data.keys().hasOnly([
-          'period', 'targetSec', 'tagIds', 'categoryIds', 'bookIds',
-          'createdAt', 'modifiedAt', 'deletedAt'
-        ])
-        && isEnum(request.resource.data.period, ['daily', 'weekly', 'monthly'])
-        && isNonNegativeInt(request.resource.data.targetSec)
-        && validTagIds(request.resource.data, 2)
-        && validCategoryIds(request.resource.data, 2)
-        && validBookIds(request.resource.data, 2)
-        && validDeletedAt(request.resource.data)
-        && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.modifiedAt == request.time;
+        && validGoal(request.resource.data, id)
+        && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if false;
     }
 

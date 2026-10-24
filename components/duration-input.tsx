@@ -1,36 +1,45 @@
 "use client";
 
+import { Field, Input } from "@headlessui/react";
+import type { ReactNode } from "react";
 import { formatDuration, parseDuration } from "@/lib/format";
-import { FieldError, inputClassName } from "../../tags/_components/ui";
+import { FieldError, inputClassName } from "@/app/tags/_components/ui";
 
 type DurationInputProps = {
+  id?: string;
   value: string;
   onChange: (value: string) => void;
-  error?: string;
+  error?: ReactNode;
   disabled?: boolean;
+  ariaLabel?: string;
+  placeholder?: string;
 };
 
 const DURATION_ERROR = "Enter a duration like 2h30m, 90m, 1.5h or 2:30.";
 
-const DurationInput = ({
+export const DurationInput = ({
+  id,
   value,
   onChange,
   error,
   disabled,
+  ariaLabel = "Estimate",
+  placeholder = "2H30M / 90M / 1.5H / 2:30",
 }: DurationInputProps) => {
   const hasValue = value.trim().length > 0;
   const parsed = hasValue ? parseDuration(value) : null;
   const invalid = hasValue && parsed === null;
 
   return (
-    <div className="flex flex-col gap-1">
-      <input
+    <Field className="flex flex-col gap-1">
+      <Input
+        id={id}
         type="text"
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="2H30M / 90M / 1.5H / 2:30"
-        aria-label="Estimate"
+        placeholder={placeholder}
+        aria-label={ariaLabel}
         aria-invalid={invalid || !!error}
         className={inputClassName}
       />
@@ -42,8 +51,6 @@ const DurationInput = ({
             : "invalid duration"}
       </p>
       <FieldError>{invalid ? DURATION_ERROR : error}</FieldError>
-    </div>
+    </Field>
   );
 };
-
-export default DurationInput;

@@ -10,7 +10,6 @@ import {
   primaryButtonClassName,
   quietButtonClassName,
 } from "@/app/tags/_components/ui";
-import DailyGoal from "@/components/daily-goal";
 import { Panel } from "@/components/panel";
 import CtrlButton from "@/components/timer/button";
 import { useSelectionNames } from "@/lib/hooks/use-selection-names";
@@ -258,8 +257,6 @@ export default function Home() {
           </div>
         </div>
       </Modal>
-
-      <DailyGoal />
     </main>
   );
 }

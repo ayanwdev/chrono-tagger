@@ -32,6 +32,18 @@ export function formatDuration(sec: number): string {
   return `${minutes}M`;
 }
 
+export function formatHoursShort(sec: number): string {
+  const safeSec = Number.isFinite(sec) ? Math.max(0, sec) : 0;
+
+  if (safeSec < 3_600) {
+    return `${Math.floor(safeSec / 60)}m`;
+  }
+
+  const hours = Math.round((safeSec / 3_600) * 10) / 10;
+
+  return `${hours.toFixed(1).replace(/\.0$/, "")}h`;
+}
+
 export function parseDuration(input: string): number | null {
   const value = input.trim().toLowerCase().replace(/\s+/g, "");
 

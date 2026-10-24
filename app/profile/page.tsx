@@ -108,7 +108,7 @@ const ProfileDetails = ({ user }: { user: User }) => {
 
 export default function Profile() {
   return (
-    <main className="flex flex-1 items-center justify-center p-4 pt-16">
+    <main className="flex flex-1 items-center justify-center p-4 pt-16 pb-24">
       <AuthGuard>{(user) => <ProfileDetails user={user} />}</AuthGuard>
     </main>
   );

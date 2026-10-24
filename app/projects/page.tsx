@@ -5,13 +5,17 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { ContentHeader } from "@/components/content/content-header";
 import { ContentList } from "@/components/content/content-list";
+import { ContentBadge } from "@/components/content/content-badge";
 import { ContentRow } from "@/components/content/content-row";
 import { LastUsed } from "@/components/last-used";
+import { ProgressBar } from "@/components/progress-bar";
 import { useShortcuts } from "@/components/shortcut";
 import { useDebouncedValue } from "@/components/use-debounced-value";
 import { db } from "@/lib/firebase";
+import { formatDuration } from "@/lib/format";
 import {
   ProjectError,
+  projectProgress,
   type Project,
   type ProjectSortBy,
   type ProjectStatus,
@@ -19,7 +23,6 @@ import {
 import ConfirmDialog from "../tags/_components/ConfirmDialog";
 import { ErrorBanner, LoadingText } from "../tags/_components/ui";
 import DeadlineLabel from "./_components/DeadlineLabel";
-import ProgressBar from "./_components/ProgressBar";
 import ProjectForm from "./_components/ProjectForm";
 import { useProjectsData } from "./_components/use-projects-data";
 
@@ -36,6 +39,47 @@ type ActionError = {
   message: string;
   retry?: () => void;
 };
+
+function ProjectProgress({ project }: { project: Project }) {
+  const { percent, remainingSec, overBudget } = projectProgress(project);
+
+  if (percent === null || project.estimateSec === undefined) {
+    return (
+      <p className="text-xs text-foreground/60 uppercase">
+        {formatDuration(project.spentSec)} spent
+      </p>
+    );
+  }
+
+  const spent = formatDuration(project.spentSec);
+  const estimate = formatDuration(project.estimateSec);
+  const percentLabel = `${Math.round(percent)}%`;
+  const overBy = formatDuration(Math.abs(remainingSec ?? 0));
+  const progressLabel = overBudget
+    ? `over by ${overBy}`
+    : `${spent} / ${estimate}`;
+
+  return (
+    <div className="flex flex-col gap-1">
+      <ProgressBar
+        variant="outline"
+        value={project.spentSec}
+        max={project.estimateSec}
+        label={`${spent} spent of ${estimate}${overBudget ? `, over by ${overBy}` : ""}`}
+        valueText={`${percentLabel}, ${progressLabel}`}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-foreground/60 uppercase">
+        <span className="whitespace-nowrap">{progressLabel}</span>
+        <span className="flex items-center gap-2 whitespace-nowrap">
+          {overBudget ? (
+            <ContentBadge variant="inverted">over</ContentBadge>
+          ) : null}
+          <span>{percentLabel}</span>
+        </span>
+      </div>
+    </div>
+  );
+}
 
 const statusShortcuts: Record<string, ProjectStatus> = {
   "1": "active",
@@ -337,7 +381,7 @@ export default function Projects() {
                   subtitle={
                     <DeadlineLabel project={project} timezone={timezone} />
                   }
-                  details={<ProgressBar project={project} />}
+                  details={<ProjectProgress project={project} />}
                   trailing={<LastUsed date={project.lastUsedAt} />}
                   muted={project.complete}
                   onOpen={() => openEditProject(project)}

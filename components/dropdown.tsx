@@ -1,10 +1,20 @@
 "use client";
 
-import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
+import {
+  Listbox,
+  ListboxButton,
+  ListboxOption,
+  ListboxOptions,
+  Menu,
+  MenuButton,
+  MenuItem,
+  MenuItems,
+} from "@headlessui/react";
 import { cn } from "cn";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentProps, CSSProperties, ReactNode, Ref } from "react";
+import Down from "./icons/down";
 import KbdShortcut from "./shortcut";
 
 type DropdownLink = { href: string; text: string; color?: string };
@@ -22,8 +32,9 @@ type DropdownAnchor = ComponentProps<typeof MenuItems>["anchor"];
 
 const itemClassName = cn(
   "inline-flex w-full cursor-pointer items-center rounded-none p-1 px-2 transition-colors",
-  "text-[var(--item-color)] hover:bg-[var(--item-color)] hover:text-[var(--background)]",
-  "data-[focus]:bg-[var(--item-color)] data-[focus]:text-[var(--background)]",
+  "text-[var(--item-color)]",
+  "data-[focus]:outline data-[focus]:outline-1 data-[focus]:-outline-offset-1 data-[focus]:outline-[var(--item-color)]",
+  "hover:bg-foreground hover:text-background",
 );
 
 const contentTriggerClassName =
@@ -142,6 +153,91 @@ const Dropdown = ({
         ))}
       </MenuItems>
     </Menu>
+  );
+};
+
+export type MultiSelectOption = {
+  value: string;
+  label: string;
+  disabled?: boolean;
+};
+
+type MultiSelectProps = {
+  label?: string;
+  options: MultiSelectOption[];
+  value: string[];
+  onChange: (value: string[]) => void;
+  disabled?: boolean;
+  placeholder?: string;
+  className?: string;
+};
+
+export const MultiSelect = ({
+  label,
+  options,
+  value,
+  onChange,
+  disabled,
+  placeholder = "NONE",
+  className,
+}: MultiSelectProps) => {
+  const selectedLabels = value.map(
+    (selectedValue) =>
+      options.find((option) => option.value === selectedValue)?.label ??
+      "DELETED",
+  );
+  const summary =
+    selectedLabels.length > 0 ? selectedLabels.join(", ") : placeholder;
+
+  return (
+    <Listbox
+      value={value}
+      onChange={onChange}
+      multiple
+      disabled={disabled}
+      as="div"
+      className="relative"
+    >
+      <ListboxButton
+        className={cn(
+          "flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 border border-foreground/20 bg-transparent px-2 py-1 text-left text-base uppercase hover:border-foreground/50 disabled:cursor-not-allowed disabled:opacity-50 md:min-h-0",
+          "outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-foreground",
+          className,
+        )}
+      >
+        <span className="flex min-w-0 flex-1 items-center gap-2">
+          {label ? (
+            <span className="shrink-0 text-foreground/60">{label}</span>
+          ) : null}
+          <span className="min-w-0 truncate" title={summary}>
+            {summary}
+          </span>
+        </span>
+        <Down />
+      </ListboxButton>
+      <ListboxOptions
+        anchor="bottom start"
+        modal={false}
+        className="z-50 mt-1 flex max-h-60 max-w-[calc(100vw-1rem)] min-w-40 flex-col overflow-y-auto rounded-none border border-foreground/20 bg-background p-1 text-foreground focus:outline-none"
+      >
+        {options.map((option) => (
+          <ListboxOption
+            key={option.value}
+            value={option.value}
+            disabled={option.disabled}
+            style={itemStyle()}
+            className={cn(
+              itemClassName,
+              "uppercase",
+              option.disabled && "cursor-not-allowed opacity-40",
+            )}
+          >
+            <span className="min-w-0 truncate">{option.label}</span>
+            {value.includes(option.value) ? <Check /> : null}
+          </ListboxOption>
+        ))}
+      </ListboxOptions>
+    </Listbox>
   );
 };
 

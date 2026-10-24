@@ -30,7 +30,7 @@ import {
 import { formatRelativeTime } from "@/lib/format";
 import { isHexColor } from "../../tags/_components/utils";
 import DeadlineInput from "./DeadlineInput";
-import DurationInput from "./DurationInput";
+import { DurationInput } from "@/components/duration-input";
 
 const MAX_NAME = 64;
 const ESTIMATE_ERROR =

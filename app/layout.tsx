@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { DM_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
+import { AuthGuard } from "@/components/auth-guard";
 import { AuthProvider } from "@/components/auth-provider";
+import DailyGoal from "@/components/daily-goal/container";
+import { GoalProgressProvider } from "@/components/daily-goal/goal-progress-provider";
 import NavBar from "@/components/nav/bar";
 
 const dmMono = DM_Mono({
@@ -26,8 +29,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <ThemeProvider>
           <AuthProvider>
-            <NavBar />
-            {children}
+            <GoalProgressProvider>
+              <NavBar />
+              {children}
+              <AuthGuard>
+                <DailyGoal />
+              </AuthGuard>
+            </GoalProgressProvider>
           </AuthProvider>
         </ThemeProvider>
       </body>
