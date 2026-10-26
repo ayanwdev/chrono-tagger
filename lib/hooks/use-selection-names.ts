@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { useProfileTimezone } from "@/components/panel-data";
 import { createBookManager } from "@/lib/managers/book";
@@ -8,12 +8,16 @@ import { createProjectManager } from "@/lib/managers/project";
 import { createTagManager } from "@/lib/managers/tag";
 import type { TimerSelection } from "@/lib/managers/timer";
 
-type NameCache = Record<string, string | null>;
+type CachedItem = {
+  name: string | null;
+  color?: string;
+};
+
+type ItemCache = Record<string, CachedItem | null>;
 type FailureCache = Record<string, true>;
 
-type ResolvedName = {
+type ResolvedItem = CachedItem & {
   id: string;
-  name: string | null;
 };
 
 export function useSelectionNames(selection: TimerSelection) {
@@ -31,7 +35,7 @@ export function useSelectionNames(selection: TimerSelection) {
     [uid, timezone],
   );
 
-  const [cache, setCache] = useState<NameCache>({});
+  const [cache, setCache] = useState<ItemCache>({});
   const [failed, setFailed] = useState<FailureCache>({});
 
   const tagIdsKey = selection.tagIds.join("|");
@@ -57,36 +61,42 @@ export function useSelectionNames(selection: TimerSelection) {
       return;
     }
 
-    const requests: Array<Promise<ResolvedName>> = [
+    const requests: Array<Promise<ResolvedItem>> = [
       ...pendingTagIds.map((id) =>
         tagManager!.getTag(id).then((tag) => ({
           id,
           name: tag?.name ?? null,
+          color: tag?.color,
         })),
       ),
       ...pendingBookIds.map((id) =>
         bookManager!.getBook(id).then((book) => ({
           id,
           name: book?.name ?? null,
+          color: book?.color,
         })),
       ),
       ...pendingProjectIds.map((id) =>
         projectManager!.getProject(id).then((project) => ({
           id,
           name: project?.name ?? null,
+          color: project?.color,
         })),
       ),
     ];
 
     void Promise.allSettled(requests).then((results) => {
-      const resolved: NameCache = {};
+      const resolved: ItemCache = {};
       const rejected: FailureCache = {};
 
       results.forEach((result, index) => {
         const id = ids[index];
 
         if (result.status === "fulfilled") {
-          resolved[id] = result.value.name;
+          resolved[id] = {
+            name: result.value.name,
+            color: result.value.color,
+          };
         } else {
           rejected[id] = true;
         }
@@ -96,9 +106,15 @@ export function useSelectionNames(selection: TimerSelection) {
         let changed = false;
         const next = { ...current };
 
-        for (const [id, name] of Object.entries(resolved)) {
-          if (!(id in current) || current[id] !== name) {
-            next[id] = name;
+        for (const [id, item] of Object.entries(resolved)) {
+          const previous = current[id];
+
+          if (
+            !(id in current) ||
+            previous?.name !== item?.name ||
+            previous?.color !== item?.color
+          ) {
+            next[id] = item;
             changed = true;
           }
         }
@@ -137,17 +153,39 @@ export function useSelectionNames(selection: TimerSelection) {
     cache,
   ]);
 
-  const nameFor = (id: string): string => {
-    if (id in cache) {
-      return cache[id] ?? "DELETED";
-    }
+  const itemFor = useCallback(
+    (id: string) => {
+      if (id in cache) {
+        const item = cache[id];
 
-    return failed[id] ? "?" : "…";
-  };
+        return {
+          id,
+          name: item?.name ?? "DELETED",
+          color: item?.color,
+        };
+      }
 
-  return {
-    tags: selection.tagIds.map(nameFor),
-    books: selection.bookIds.map(nameFor),
-    projects: selection.projectIds.map(nameFor),
-  };
+      return {
+        id,
+        name: failed[id] ? "?" : "…",
+        color: undefined,
+      };
+    },
+    [cache, failed],
+  );
+
+  const tags = useMemo(
+    () => selection.tagIds.map(itemFor),
+    [selection.tagIds, itemFor],
+  );
+  const books = useMemo(
+    () => selection.bookIds.map(itemFor),
+    [selection.bookIds, itemFor],
+  );
+  const projects = useMemo(
+    () => selection.projectIds.map(itemFor),
+    [selection.projectIds, itemFor],
+  );
+
+  return { tags, books, projects };
 }

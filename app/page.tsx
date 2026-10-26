@@ -12,6 +12,7 @@ import {
 } from "@/app/tags/_components/ui";
 import { Panel } from "@/components/panel";
 import CtrlButton from "@/components/timer/button";
+import { SelectionLine } from "@/components/timer/selection-line";
 import { useSelectionNames } from "@/lib/hooks/use-selection-names";
 import { useTimer } from "@/lib/hooks/use-timer";
 import { MIN_COUNTED_SEC } from "@/lib/session-utils";
@@ -26,16 +27,6 @@ function formatSavedDuration(totalSec: number): string {
   return hours > 0
     ? `${hours}H ${paddedMinutes}M ${paddedSeconds}S`
     : `${minutes}M ${paddedSeconds}S`;
-}
-
-function SelectionLine({ label, value }: { label: string; value: string }) {
-  return (
-    <span className="block w-full truncate" title={`[${label}: ${value}]`}>
-      <span className="text-foreground/60">{`[${label}: `}</span>
-      <span>{value}</span>
-      <span className="text-foreground/60">]</span>
-    </span>
-  );
 }
 
 export default function Home() {
@@ -150,16 +141,13 @@ export default function Home() {
             )}
           >
             {names.projects.length > 0 ? (
-              <SelectionLine
-                label="projects"
-                value={names.projects.join(", ")}
-              />
+              <SelectionLine label="projects" items={names.projects} />
             ) : null}
             {names.tags.length > 0 ? (
-              <SelectionLine label="tags" value={names.tags.join(", ")} />
+              <SelectionLine label="tags" items={names.tags} />
             ) : null}
             {names.books.length > 0 ? (
-              <SelectionLine label="books" value={names.books.join(", ")} />
+              <SelectionLine label="books" items={names.books} />
             ) : null}
           </button>
         ) : (
