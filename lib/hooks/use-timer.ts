@@ -28,6 +28,7 @@ function toTimerError(err: unknown): TimerError {
   return new TimerError("unknown", "Something went wrong. Please try again.");
 }
 
+// The provider owns the single timer instance; read it via useTimerContext().
 export function useTimer() {
   const { user } = useAuth();
   const uid = user?.uid ?? null;
@@ -232,6 +233,7 @@ export function useTimer() {
 
   return {
     status,
+    activeTimer: timer ?? null,
     elapsedSec: timer ? elapsedSec : 0,
     display:
       timer === undefined ? "--:--:--" : formatClock(timer ? elapsedSec : 0),

@@ -14,7 +14,7 @@ import { Panel } from "@/components/panel";
 import CtrlButton from "@/components/timer/button";
 import { SelectionLine } from "@/components/timer/selection-line";
 import { useSelectionNames } from "@/lib/hooks/use-selection-names";
-import { useTimer } from "@/lib/hooks/use-timer";
+import { useTimerContext } from "@/components/timer-provider";
 import { MIN_COUNTED_SEC } from "@/lib/session-utils";
 
 function formatSavedDuration(totalSec: number): string {
@@ -45,7 +45,7 @@ export default function Home() {
     lastResult,
     error,
     clearError,
-  } = useTimer();
+  } = useTimerContext();
   const names = useSelectionNames(selection);
 
   const addContainerRef = useRef<HTMLDivElement>(null);
