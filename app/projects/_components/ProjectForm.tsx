@@ -1,36 +1,23 @@
 "use client";
 
-import { useTheme } from "next-themes";
-import { cn } from "cn";
-import { useMemo, useState, type FormEvent, type KeyboardEvent } from "react";
-import KbdShortcut from "@/components/shortcut";
+import { useMemo, useState, type SubmitEvent } from "react";
+import { ContentForm } from "@/components/content/content-form/content-form";
+import { ContentFormColorPicker } from "@/components/content/content-form/content-form-color-picker";
+import { ContentFormDatePicker } from "@/components/content/content-form/content-form-date-picker";
+import { ContentFormDuration } from "@/components/content/content-form/content-form-duration";
+import { ContentFormInput } from "@/components/content/content-form/content-form-input";
+import {
+  formatDateInTimezone,
+  formatDuration,
+  formatRelativeTime,
+  parseDuration,
+} from "@/lib/format";
 import {
   ProjectError,
   type Project,
   type ProjectManager,
 } from "@/lib/managers/project";
-import {
-  formatDateInTimezone,
-  formatDuration,
-  parseDuration,
-} from "@/lib/format";
-import ColorPicker from "../../tags/_components/ColorPicker";
-import {
-  ErrorBanner,
-  FieldError,
-  Modal,
-  dialogButtonClassName,
-  dialogFooterClassName,
-  fieldClassName,
-  inputClassName,
-  labelClassName,
-  primaryButtonClassName,
-  quietButtonClassName,
-} from "../../tags/_components/ui";
-import { formatRelativeTime } from "@/lib/format";
 import { isHexColor } from "../../tags/_components/utils";
-import DeadlineInput from "./DeadlineInput";
-import { DurationInput } from "@/components/duration-input";
 
 const MAX_NAME = 64;
 const ESTIMATE_ERROR =
@@ -67,7 +54,6 @@ const ProjectForm = ({
   onClose,
   onSaved,
 }: ProjectFormProps) => {
-  const { resolvedTheme } = useTheme();
   const today = useMemo(
     () => formatDateInTimezone(new Date(), timezone),
     [timezone],
@@ -196,130 +182,80 @@ const ProjectForm = ({
     }
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     void submit();
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault();
-      void submit();
-    }
-  };
-
   return (
-    <Modal
+    <ContentForm
       open={open}
-      title={project ? "Edit project" : "New project"}
       onClose={close}
+      onSubmit={handleSubmit}
+      onRetry={() => void submit()}
+      title={project ? "EDIT PROJECT" : "NEW PROJECT"}
+      busy={pending}
+      submitDisabled={project !== null && !dirty}
+      error={banner}
+      headerMeta={
+        project ? (
+          <>
+            <span>SPENT {formatDuration(project.spentSec)}</span>
+            <span>LAST USED {formatRelativeTime(project.lastUsedAt)}</span>
+          </>
+        ) : null
+      }
     >
-      <div className="flex flex-col gap-4">
-        {banner ? (
-          <ErrorBanner message={banner} onRetry={() => void submit()} />
-        ) : null}
-        {project ? (
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-foreground/60 uppercase">
-            <span>spent {formatDuration(project.spentSec)}</span>
-            <span>last used {formatRelativeTime(project.lastUsedAt)}</span>
-          </div>
-        ) : null}
-        <form
-          onSubmit={handleSubmit}
-          onKeyDown={handleKeyDown}
-          className="flex flex-col gap-4"
-        >
-          <div className={fieldClassName}>
-            <div className="flex items-center justify-between gap-2">
-              <label htmlFor="project-name" className={labelClassName}>
-                name
-              </label>
-              <span className="text-xs text-foreground/60">
-                {name.length}/{MAX_NAME}
-              </span>
-            </div>
-            <input
-              id="project-name"
-              type="text"
-              value={name}
-              maxLength={MAX_NAME}
-              autoFocus
-              disabled={pending}
-              onChange={(event) => {
-                setName(event.target.value);
-                clearFieldError("name");
-              }}
-              placeholder="PROJECT NAME"
-              aria-invalid={!!fieldErrors.name}
-              className={inputClassName}
-            />
-            <FieldError>{fieldErrors.name}</FieldError>
-          </div>
+      <ContentFormInput
+        id="project-name"
+        label="NAME"
+        value={name}
+        onChange={(value) => {
+          setName(value);
+          clearFieldError("name");
+        }}
+        maxLength={MAX_NAME}
+        autoFocus
+        disabled={pending}
+        placeholder="PROJECT NAME"
+        error={fieldErrors.name}
+      />
 
-          <div className={fieldClassName}>
-            <label htmlFor="project-deadline" className={labelClassName}>
-              deadline
-            </label>
-            <DeadlineInput
-              id="project-deadline"
-              value={deadline}
-              min={deadlineChanged ? today : undefined}
-              onChange={(value) => {
-                setDeadline(value);
-                clearFieldError("deadline");
-              }}
-              error={fieldErrors.deadline}
-              disabled={pending}
-              colorScheme={resolvedTheme === "light" ? "light" : "dark"}
-            />
-          </div>
+      <ContentFormDatePicker
+        id="project-deadline"
+        label="DEADLINE"
+        value={deadline}
+        min={deadlineChanged ? today : undefined}
+        onChange={(value) => {
+          setDeadline(value);
+          clearFieldError("deadline");
+        }}
+        error={fieldErrors.deadline}
+        disabled={pending}
+      />
 
-          <div className={fieldClassName}>
-            <span className={labelClassName}>estimate</span>
-            <DurationInput
-              value={estimate}
-              onChange={(value) => {
-                setEstimate(value);
-                clearFieldError("estimateSec");
-              }}
-              error={fieldErrors.estimateSec}
-              disabled={pending}
-            />
-          </div>
+      <ContentFormDuration
+        id="project-estimate"
+        label="ESTIMATE"
+        value={estimate}
+        onChange={(value) => {
+          setEstimate(value);
+          clearFieldError("estimateSec");
+        }}
+        error={fieldErrors.estimateSec}
+        disabled={pending}
+      />
 
-          <div className={fieldClassName}>
-            <span className={labelClassName}>color</span>
-            <ColorPicker
-              value={color}
-              onChange={(value) => {
-                setColor(value);
-                clearFieldError("color");
-              }}
-              error={fieldErrors.color}
-            />
-          </div>
-
-          <div className={dialogFooterClassName}>
-            <button
-              type="button"
-              onClick={close}
-              disabled={pending}
-              className={cn(quietButtonClassName, dialogButtonClassName)}
-            >
-              cancel <KbdShortcut text="esc" />
-            </button>
-            <button
-              type="submit"
-              disabled={pending || (project !== null && !dirty)}
-              className={cn(primaryButtonClassName, dialogButtonClassName)}
-            >
-              {pending ? "saving..." : "save"}
-              <KbdShortcut text="ctrl+enter" />
-            </button>
-          </div>
-        </form>
-      </div>
-    </Modal>
+      <ContentFormColorPicker
+        label="COLOR"
+        value={color || undefined}
+        onChange={(value) => {
+          setColor(value ?? "");
+          clearFieldError("color");
+        }}
+        error={fieldErrors.color}
+      />
+    </ContentForm>
   );
 };
 

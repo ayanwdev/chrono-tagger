@@ -1,6 +1,6 @@
 import { formatClock } from "@/lib/format";
 
-export const APP_TITLE = "ChronoMetro";
+export const APP_TITLE = "ChronoTagger";
 export const PLAY = "\u25B6\uFE0F";
 export const PAUSE = "\u23F8\uFE0F";
 

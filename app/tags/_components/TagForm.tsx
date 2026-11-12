@@ -1,27 +1,15 @@
 "use client";
 
-import { Field, Label, Switch } from "@headlessui/react";
 import { cn } from "cn";
-import { useState, type FormEvent, type KeyboardEvent } from "react";
-import Dropdown from "@/components/dropdown";
-import Down from "@/components/icons/down";
-import KbdShortcut from "@/components/shortcut";
+import { useState, type SubmitEvent } from "react";
+import { ContentForm } from "@/components/content/content-form/content-form";
+import { ContentFormColorPicker } from "@/components/content/content-form/content-form-color-picker";
+import { ContentFormInput } from "@/components/content/content-form/content-form-input";
+import { ContentFormSelect } from "@/components/content/content-form/content-form-select";
+import { ContentFormSwitch } from "@/components/content/content-form/content-form-switch";
 import type { Category } from "@/lib/managers/category";
 import { TagError, type Tag, type TagManager } from "@/lib/managers/tag";
-import ColorPicker from "./ColorPicker";
-import {
-  ErrorBanner,
-  FieldError,
-  Modal,
-  dialogButtonClassName,
-  dialogFooterClassName,
-  fieldClassName,
-  focusRing,
-  inputClassName,
-  labelClassName,
-  primaryButtonClassName,
-  quietButtonClassName,
-} from "./ui";
+import { focusRing } from "./ui";
 import {
   errorMessage,
   formatMajorUnits,
@@ -85,15 +73,12 @@ const TagForm = ({
   };
 
   const categoryOptions = [
-    { id: "", name: "NONE" },
+    { value: "", label: "NONE" },
     ...categories.map((category) => ({
-      id: category.id,
-      name: category.name,
+      value: category.id,
+      label: category.name,
     })),
   ];
-  const selectedCategory =
-    categoryOptions.find((option) => option.id === categoryId) ??
-    categoryOptions[0];
 
   const submit = async () => {
     if (pending) {
@@ -161,195 +146,102 @@ const TagForm = ({
     }
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     void submit();
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault();
-      void submit();
-    }
-  };
-
   return (
-    <Modal open={open} title={tag ? "Edit tag" : "New tag"} onClose={close}>
-      <div className="flex flex-col gap-4">
-        {banner ? (
-          <ErrorBanner message={banner} onRetry={() => void submit()} />
+    <ContentForm
+      open={open}
+      onClose={close}
+      onSubmit={handleSubmit}
+      onRetry={() => void submit()}
+      title={tag ? "EDIT TAG" : "NEW TAG"}
+      busy={pending}
+      error={banner}
+    >
+      <ContentFormInput
+        id="tag-name"
+        label="NAME"
+        value={name}
+        onChange={(value) => {
+          setName(value);
+          clearFieldError("name");
+        }}
+        maxLength={32}
+        autoFocus
+        disabled={pending}
+        placeholder="TAG NAME"
+        error={fieldErrors.name}
+      />
+
+      <div className="flex flex-col gap-1">
+        <ContentFormSelect
+          label="CATEGORY"
+          value={categoryId}
+          options={categoryOptions}
+          disabled={pending}
+          error={fieldErrors.categoryId}
+          onChange={(value) => {
+            setCategoryId(value);
+            clearFieldError("categoryId");
+          }}
+        />
+        {categories.length === 0 ? (
+          <button
+            type="button"
+            onClick={onCreateCategory}
+            className={cn(
+              "self-start text-xs text-foreground/60 uppercase underline hover:text-foreground",
+              focusRing,
+            )}
+          >
+            create category
+          </button>
         ) : null}
-        <form
-          onSubmit={handleSubmit}
-          onKeyDown={handleKeyDown}
-          className="flex flex-col gap-4"
-        >
-          <div className={fieldClassName}>
-            <div className="flex items-center justify-between gap-2">
-              <label htmlFor="tag-name" className={labelClassName}>
-                name
-              </label>
-              <span className="text-xs text-foreground/60">
-                {name.length}/32
-              </span>
-            </div>
-            <input
-              id="tag-name"
-              type="text"
-              value={name}
-              maxLength={32}
-              autoFocus
-              disabled={pending}
-              onChange={(event) => {
-                setName(event.target.value);
-                clearFieldError("name");
-              }}
-              placeholder="TAG NAME"
-              aria-invalid={!!fieldErrors.name}
-              className={inputClassName}
-            />
-            <FieldError>{fieldErrors.name}</FieldError>
-          </div>
-
-          <div className={fieldClassName}>
-            <span className={labelClassName}>category</span>
-            <Dropdown
-              variant="content"
-              anchor="bottom start"
-              triggerLabel="Category"
-              disabled={pending}
-              className={cn(
-                "flex w-full cursor-pointer items-center justify-between gap-2 border border-foreground/20 bg-transparent p-2 uppercase",
-                focusRing,
-              )}
-              name={
-                <span className="flex w-full min-w-0 items-center justify-between gap-2">
-                  <span className="truncate" title={selectedCategory.name}>
-                    {selectedCategory.name}
-                  </span>
-                  <Down />
-                </span>
-              }
-              buttons={categoryOptions.map((option) => ({
-                text: option.name,
-                selected: option.id === categoryId,
-                onClick: () => {
-                  setCategoryId(option.id);
-                  clearFieldError("categoryId");
-                },
-              }))}
-            />
-            {categories.length === 0 ? (
-              <button
-                type="button"
-                onClick={onCreateCategory}
-                className={cn(
-                  "self-start text-xs text-foreground/60 uppercase underline hover:text-foreground",
-                  focusRing,
-                )}
-              >
-                create category
-              </button>
-            ) : null}
-            <FieldError>{fieldErrors.categoryId}</FieldError>
-          </div>
-
-          <div className={fieldClassName}>
-            <span className={labelClassName}>color</span>
-            <ColorPicker
-              value={color}
-              onChange={(value) => {
-                setColor(value);
-                clearFieldError("color");
-              }}
-              error={fieldErrors.color}
-            />
-          </div>
-
-          <Field className="flex items-center justify-between gap-2">
-            <Label className={labelClassName}>billable</Label>
-            <Switch
-              checked={billable}
-              disabled={pending}
-              onChange={(checked) => {
-                setBillable(checked);
-                clearFieldError("billable");
-                clearFieldError("billingRate");
-              }}
-              className={({ checked }) =>
-                cn(
-                  "relative inline-flex h-6 w-12 cursor-pointer items-center border",
-                  checked
-                    ? "border-foreground bg-foreground"
-                    : "border-foreground/40 bg-transparent",
-                  pending && "cursor-not-allowed opacity-50",
-                  focusRing,
-                )
-              }
-            >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "h-4 w-4 transition-transform",
-                  billable
-                    ? "translate-x-7 bg-background"
-                    : "translate-x-1 bg-foreground",
-                )}
-              />
-            </Switch>
-          </Field>
-
-          {billable ? (
-            <div className={fieldClassName}>
-              <div className="flex items-center justify-between gap-2">
-                <label htmlFor="tag-rate" className={labelClassName}>
-                  rate per hour
-                </label>
-              </div>
-              <div className="flex items-stretch gap-1">
-                <input
-                  id="tag-rate"
-                  type="text"
-                  inputMode="decimal"
-                  value={rate}
-                  disabled={pending}
-                  onChange={(event) => {
-                    setRate(event.target.value);
-                    clearFieldError("billingRate");
-                  }}
-                  placeholder="12.50"
-                  aria-invalid={!!fieldErrors.billingRate}
-                  className={cn(inputClassName, "min-w-0 flex-1")}
-                />
-                <span className="flex items-center border border-foreground/20 px-2 text-xs text-foreground/60">
-                  /H
-                </span>
-              </div>
-              <FieldError>{fieldErrors.billingRate}</FieldError>
-            </div>
-          ) : null}
-
-          <div className={dialogFooterClassName}>
-            <button
-              type="button"
-              onClick={close}
-              disabled={pending}
-              className={cn(quietButtonClassName, dialogButtonClassName)}
-            >
-              cancel <KbdShortcut text="esc" />
-            </button>
-            <button
-              type="submit"
-              disabled={pending}
-              className={cn(primaryButtonClassName, dialogButtonClassName)}
-            >
-              {pending ? "saving..." : "save"}
-              <KbdShortcut text="ctrl+enter" />
-            </button>
-          </div>
-        </form>
       </div>
-    </Modal>
+
+      <ContentFormColorPicker
+        label="COLOR"
+        value={color || undefined}
+        onChange={(value) => {
+          setColor(value ?? "");
+          clearFieldError("color");
+        }}
+        error={fieldErrors.color}
+      />
+
+      <ContentFormSwitch
+        label="BILLABLE"
+        checked={billable}
+        disabled={pending}
+        onChange={(checked) => {
+          setBillable(checked);
+          clearFieldError("billable");
+          clearFieldError("billingRate");
+        }}
+      />
+
+      {billable ? (
+        <ContentFormInput
+          id="tag-rate"
+          label="RATE PER HOUR"
+          value={rate}
+          onChange={(value) => {
+            setRate(value);
+            clearFieldError("billingRate");
+          }}
+          maxLength={16}
+          showCharLimit={false}
+          disabled={pending}
+          placeholder="12.50"
+          inputMode="decimal"
+          suffix="/H"
+          error={fieldErrors.billingRate}
+        />
+      ) : null}
+    </ContentForm>
   );
 };
 

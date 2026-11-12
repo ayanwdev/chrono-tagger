@@ -14,6 +14,7 @@ import { cn } from "cn";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentProps, CSSProperties, ReactNode, Ref } from "react";
+import Check from "./icons/check";
 import Down from "./icons/down";
 import KbdShortcut from "./shortcut";
 
@@ -44,21 +45,6 @@ const itemStyle = (color?: string) =>
   ({ "--item-color": color ?? "var(--foreground)" }) as CSSProperties;
 
 const activeClassName = "bg-[var(--item-color)] text-[var(--background)]";
-
-const Check = () => (
-  <svg
-    aria-hidden
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className="ml-auto h-3 w-3 shrink-0"
-  >
-    <path d="m5 13 4 4L19 7" />
-  </svg>
-);
 
 const Dropdown = ({
   name,

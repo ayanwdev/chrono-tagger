@@ -1,37 +1,38 @@
 "use client";
 
 import { cn } from "cn";
+import { useTheme } from "next-themes";
+import type { ReactNode } from "react";
+import { inputClassName } from "@/app/tags/_components/ui";
 import Down from "@/components/icons/down";
 import { formatDeadlineDate } from "@/lib/format";
-import { FieldError, inputClassName } from "../../tags/_components/ui";
+import { ContentFormField } from "./content-form-field";
 
-type DeadlineInputProps = {
-  id: string;
+type ContentFormDatePickerProps = {
+  label: ReactNode;
   value: string;
-  min?: string;
   onChange: (value: string) => void;
   error?: string;
   disabled?: boolean;
-  colorScheme: "light" | "dark";
+  min?: string;
+  id?: string;
 };
 
-const DeadlineInput = ({
-  id,
+export const ContentFormDatePicker = ({
+  label,
   value,
-  min,
   onChange,
   error,
   disabled,
-  colorScheme,
-}: DeadlineInputProps) => {
+  min,
+  id,
+}: ContentFormDatePickerProps) => {
+  const { resolvedTheme } = useTheme();
+  const colorScheme = resolvedTheme === "light" ? "light" : "dark";
+
   return (
-    <div className="flex flex-col gap-1">
-      <div
-        className={cn(
-          "relative",
-          "focus-within:outline focus-within:outline-1 focus-within:outline-offset-2 focus-within:outline-foreground",
-        )}
-      >
+    <ContentFormField label={label} htmlFor={id} error={error}>
+      <div className="relative focus-within:outline focus-within:outline-1 focus-within:outline-offset-2 focus-within:outline-foreground">
         <input
           type="text"
           value={value ? formatDeadlineDate(value) : ""}
@@ -56,15 +57,12 @@ const DeadlineInput = ({
               // The browser may require a different user gesture.
             }
           }}
-          aria-label="Deadline"
+          aria-label={typeof label === "string" ? label : "Date"}
           aria-invalid={!!error}
           className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
           style={{ colorScheme }}
         />
       </div>
-      <FieldError>{error}</FieldError>
-    </div>
+    </ContentFormField>
   );
 };
-
-export default DeadlineInput;

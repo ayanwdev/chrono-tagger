@@ -1,10 +1,14 @@
 "use client";
 
-import { Button, Field, Input, Label, RadioGroup } from "@headlessui/react";
-import { cn } from "cn";
-import { useMemo, useState, type FormEvent, type KeyboardEvent } from "react";
-import { DurationInput } from "@/components/duration-input";
-import KbdShortcut from "@/components/shortcut";
+import { useMemo, useState, type SubmitEvent } from "react";
+import { ContentForm } from "@/components/content/content-form/content-form";
+import { ContentFormDuration } from "@/components/content/content-form/content-form-duration";
+import {
+  ContentFormField,
+  ContentFormHint,
+} from "@/components/content/content-form/content-form-field";
+import { ContentFormInput } from "@/components/content/content-form/content-form-input";
+import { ContentFormSegmented } from "@/components/content/content-form/content-form-switch";
 import { GOAL_LIMITS, autoGoalLabel, type GoalPeriod } from "@/lib/goal-utils";
 import { formatDuration, parseDuration } from "@/lib/format";
 import {
@@ -13,18 +17,6 @@ import {
   type GoalErrorField,
   type GoalManager,
 } from "@/lib/managers/goal";
-import {
-  ErrorBanner,
-  FieldError,
-  Modal,
-  dialogButtonClassName,
-  dialogFooterClassName,
-  fieldClassName,
-  inputClassName,
-  labelClassName,
-  primaryButtonClassName,
-  quietButtonClassName,
-} from "@/app/tags/_components/ui";
 import { GoalItemSelect } from "./GoalItemSelect";
 import { lookupName, type GoalLookups } from "./utils";
 
@@ -230,194 +222,120 @@ const GoalForm = ({
     }
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     void submit();
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault();
-      void submit();
-    }
-  };
-
   return (
-    <Modal open={open} title={goal ? "Edit goal" : "New goal"} onClose={close}>
-      <div className="flex flex-col gap-4">
-        {banner ? (
-          <ErrorBanner message={banner} onRetry={() => void submit()} />
-        ) : null}
+    <ContentForm
+      open={open}
+      onClose={close}
+      onSubmit={handleSubmit}
+      onRetry={() => void submit()}
+      title={goal ? "EDIT GOAL" : "NEW GOAL"}
+      busy={pending}
+      submitDisabled={goal !== null && !dirty}
+      error={banner}
+    >
+      <ContentFormSegmented
+        label="PERIOD"
+        value={period}
+        onChange={(value) => {
+          setPeriod(value);
+          clearFieldError("period");
+        }}
+        options={PERIODS.map((option) => ({
+          ...option,
+          disabled:
+            periodLocked ||
+            (option.value === "primary" && primaryOptionDisabled),
+        }))}
+        disabled={pending}
+        error={fieldErrors.period}
+      />
 
-        <form
-          onSubmit={handleSubmit}
-          onKeyDown={handleKeyDown}
-          className="flex flex-col gap-4"
-        >
-          <div className={fieldClassName}>
-            <span className={labelClassName}>period</span>
-            <RadioGroup
-              value={period}
+      <ContentFormDuration
+        id="goal-target"
+        label="TARGET"
+        value={target}
+        onChange={(value) => {
+          setTarget(value);
+          clearFieldError("targetSec");
+        }}
+        error={fieldErrors.targetSec}
+        disabled={pending}
+        ariaLabel="Target"
+        labelRight={`MAX ${formatDuration(maxTargetSec)}`}
+      />
+
+      <ContentFormInput
+        id="goal-name"
+        label="NAME"
+        value={name}
+        onChange={(value) => {
+          setName(value);
+          clearFieldError("name");
+        }}
+        maxLength={GOAL_LIMITS.nameMax}
+        disabled={pending}
+        placeholder={previewLabel.toUpperCase()}
+        error={fieldErrors.name}
+      />
+
+      {period === "primary" ? (
+        <ContentFormHint>COUNTS ALL TRACKED TIME</ContentFormHint>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <ContentFormField error={fieldErrors.tagIds}>
+            <GoalItemSelect
+              label="tags"
+              items={lookups.tags}
+              status={lookups.status.tags}
+              value={tagIds}
               onChange={(value) => {
-                setPeriod(value);
-                clearFieldError("period");
+                setTagIds(value);
+                clearFieldError("tagIds");
               }}
-              className="grid grid-cols-2 gap-2 md:grid-cols-4"
-            >
-              {PERIODS.map((option) => (
-                <RadioGroup.Option
-                  key={option.value}
-                  value={option.value}
-                  disabled={
-                    pending ||
-                    periodLocked ||
-                    (option.value === "primary" && primaryOptionDisabled)
-                  }
-                  className={({ checked, disabled }) =>
-                    cn(
-                      "flex min-h-11 cursor-pointer items-center justify-center border border-foreground/20 px-2 py-1 text-xs uppercase outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-foreground md:min-h-0",
-                      checked
-                        ? "bg-foreground text-background"
-                        : "hover:border-foreground/50",
-                      disabled && !checked && "cursor-not-allowed opacity-40",
-                    )
-                  }
-                >
-                  {option.label}
-                </RadioGroup.Option>
-              ))}
-            </RadioGroup>
-            <FieldError>{fieldErrors.period}</FieldError>
-          </div>
+              disabled={pending}
+            />
+          </ContentFormField>
 
-          <div className={fieldClassName}>
-            <div className="flex items-center justify-between gap-2">
-              <span className={labelClassName}>target</span>
-              <span className="text-xs text-foreground/60 uppercase">
-                max {formatDuration(maxTargetSec)}
-              </span>
-            </div>
-            <DurationInput
-              id="goal-target"
-              value={target}
+          <ContentFormField error={fieldErrors.categoryIds}>
+            <GoalItemSelect
+              label="categories"
+              items={lookups.categories}
+              status={lookups.status.categories}
+              value={categoryIds}
               onChange={(value) => {
-                setTarget(value);
-                clearFieldError("targetSec");
+                setCategoryIds(value);
+                clearFieldError("categoryIds");
               }}
-              error={fieldErrors.targetSec}
               disabled={pending}
-              ariaLabel="Target"
             />
-          </div>
+          </ContentFormField>
 
-          <Field className={fieldClassName}>
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="goal-name" className={labelClassName}>
-                name
-              </Label>
-              <span className="text-xs text-foreground/60">
-                {name.length}/{GOAL_LIMITS.nameMax}
-              </span>
-            </div>
-            <Input
-              id="goal-name"
-              type="text"
-              value={name}
-              maxLength={GOAL_LIMITS.nameMax}
-              disabled={pending}
-              onChange={(event) => {
-                setName(event.target.value);
-                clearFieldError("name");
+          <ContentFormField error={fieldErrors.bookIds}>
+            <GoalItemSelect
+              label="books"
+              items={lookups.books}
+              status={lookups.status.books}
+              value={bookIds}
+              onChange={(value) => {
+                setBookIds(value);
+                clearFieldError("bookIds");
               }}
-              placeholder={previewLabel.toUpperCase()}
-              aria-invalid={!!fieldErrors.name}
-              className={inputClassName}
-            />
-            <FieldError>{fieldErrors.name}</FieldError>
-          </Field>
-
-          {period === "primary" ? (
-            <p className="text-xs text-foreground/60 uppercase">
-              COUNTS ALL TRACKED TIME
-            </p>
-          ) : (
-            <div className="flex flex-col gap-3">
-              <div className={fieldClassName}>
-                <span className={labelClassName}>tags</span>
-                <GoalItemSelect
-                  label="tags"
-                  items={lookups.tags}
-                  status={lookups.status.tags}
-                  value={tagIds}
-                  onChange={(value) => {
-                    setTagIds(value);
-                    clearFieldError("tagIds");
-                  }}
-                  disabled={pending}
-                />
-                <FieldError>{fieldErrors.tagIds}</FieldError>
-              </div>
-
-              <div className={fieldClassName}>
-                <span className={labelClassName}>categories</span>
-                <GoalItemSelect
-                  label="categories"
-                  items={lookups.categories}
-                  status={lookups.status.categories}
-                  value={categoryIds}
-                  onChange={(value) => {
-                    setCategoryIds(value);
-                    clearFieldError("categoryIds");
-                  }}
-                  disabled={pending}
-                />
-                <FieldError>{fieldErrors.categoryIds}</FieldError>
-              </div>
-
-              <div className={fieldClassName}>
-                <span className={labelClassName}>books</span>
-                <GoalItemSelect
-                  label="books"
-                  items={lookups.books}
-                  status={lookups.status.books}
-                  value={bookIds}
-                  onChange={(value) => {
-                    setBookIds(value);
-                    clearFieldError("bookIds");
-                  }}
-                  disabled={pending}
-                />
-                <FieldError>{fieldErrors.bookIds}</FieldError>
-              </div>
-
-              <p className="text-xs text-foreground/60 uppercase">
-                MATCHES SESSIONS WITH ANY SELECTED ITEM OF A TYPE, AND ALL TYPES
-                YOU FILL IN.
-              </p>
-            </div>
-          )}
-
-          <div className={dialogFooterClassName}>
-            <Button
-              type="button"
-              onClick={close}
               disabled={pending}
-              className={cn(quietButtonClassName, dialogButtonClassName)}
-            >
-              cancel <KbdShortcut text="esc" />
-            </Button>
-            <Button
-              type="submit"
-              disabled={pending || (goal !== null && !dirty)}
-              className={cn(primaryButtonClassName, dialogButtonClassName)}
-            >
-              {pending ? "saving..." : "save"}
-              <KbdShortcut text="ctrl+enter" />
-            </Button>
-          </div>
-        </form>
-      </div>
-    </Modal>
+            />
+          </ContentFormField>
+
+          <ContentFormHint>
+            MATCHES SESSIONS WITH ANY SELECTED ITEM OF A TYPE, AND ALL TYPES YOU
+            FILL IN.
+          </ContentFormHint>
+        </div>
+      )}
+    </ContentForm>
   );
 };
 

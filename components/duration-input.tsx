@@ -13,6 +13,7 @@ type DurationInputProps = {
   disabled?: boolean;
   ariaLabel?: string;
   placeholder?: string;
+  hideFeedback?: boolean;
 };
 
 const DURATION_ERROR = "Enter a duration like 2h30m, 90m, 1.5h or 2:30.";
@@ -25,6 +26,7 @@ export const DurationInput = ({
   disabled,
   ariaLabel = "Estimate",
   placeholder = "2H30M / 90M / 1.5H / 2:30",
+  hideFeedback,
 }: DurationInputProps) => {
   const hasValue = value.trim().length > 0;
   const parsed = hasValue ? parseDuration(value) : null;
@@ -43,14 +45,18 @@ export const DurationInput = ({
         aria-invalid={invalid || !!error}
         className={inputClassName}
       />
-      <p className="text-xs text-foreground/50 uppercase">
-        {!hasValue
-          ? "no estimate"
-          : parsed !== null
-            ? `= ${formatDuration(parsed)}`
-            : "invalid duration"}
-      </p>
-      <FieldError>{invalid ? DURATION_ERROR : error}</FieldError>
+      {hideFeedback ? null : (
+        <>
+          <p className="text-xs text-foreground/50 uppercase">
+            {!hasValue
+              ? "no estimate"
+              : parsed !== null
+                ? `= ${formatDuration(parsed)}`
+                : "invalid duration"}
+          </p>
+          <FieldError>{invalid ? DURATION_ERROR : error}</FieldError>
+        </>
+      )}
     </Field>
   );
 };

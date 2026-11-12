@@ -1,26 +1,14 @@
 "use client";
 
-import { cn } from "cn";
-import { useState, type FormEvent, type KeyboardEvent } from "react";
-import KbdShortcut from "@/components/shortcut";
+import { useState, type SubmitEvent } from "react";
+import { ContentForm } from "@/components/content/content-form/content-form";
+import { ContentFormColorPicker } from "@/components/content/content-form/content-form-color-picker";
+import { ContentFormInput } from "@/components/content/content-form/content-form-input";
 import {
   CategoryError,
   type Category,
   type CategoryManager,
 } from "@/lib/managers/category";
-import ColorPicker from "./ColorPicker";
-import {
-  ErrorBanner,
-  FieldError,
-  Modal,
-  dialogButtonClassName,
-  dialogFooterClassName,
-  fieldClassName,
-  inputClassName,
-  labelClassName,
-  primaryButtonClassName,
-  quietButtonClassName,
-} from "./ui";
 import { COLOR_PRESETS, errorMessage, isHexColor } from "./utils";
 
 type CategoryField = "name" | "color";
@@ -116,94 +104,47 @@ const CategoryForm = ({
     }
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     void submit();
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault();
-      void submit();
-    }
-  };
-
   return (
-    <Modal
+    <ContentForm
       open={open}
-      title={category ? "Edit category" : "New category"}
       onClose={close}
+      onSubmit={handleSubmit}
+      onRetry={() => void submit()}
+      title={category ? "EDIT CATEGORY" : "NEW CATEGORY"}
+      busy={pending}
+      error={banner}
     >
-      <div className="flex flex-col gap-4">
-        {banner ? (
-          <ErrorBanner message={banner} onRetry={() => void submit()} />
-        ) : null}
-        <form
-          onSubmit={handleSubmit}
-          onKeyDown={handleKeyDown}
-          className="flex flex-col gap-4"
-        >
-          <div className={fieldClassName}>
-            <div className="flex items-center justify-between gap-2">
-              <label htmlFor="category-name" className={labelClassName}>
-                name
-              </label>
-              <span className="text-xs text-foreground/60">
-                {name.length}/32
-              </span>
-            </div>
-            <input
-              id="category-name"
-              type="text"
-              value={name}
-              maxLength={32}
-              autoFocus
-              disabled={pending}
-              onChange={(event) => {
-                setName(event.target.value);
-                clearFieldError("name");
-              }}
-              placeholder="CATEGORY NAME"
-              aria-invalid={!!fieldErrors.name}
-              className={inputClassName}
-            />
-            <FieldError>{fieldErrors.name}</FieldError>
-          </div>
+      <ContentFormInput
+        id="category-name"
+        label="NAME"
+        value={name}
+        onChange={(value) => {
+          setName(value);
+          clearFieldError("name");
+        }}
+        maxLength={32}
+        autoFocus
+        disabled={pending}
+        placeholder="CATEGORY NAME"
+        error={fieldErrors.name}
+      />
 
-          <div className={fieldClassName}>
-            <span className={labelClassName}>color</span>
-            <ColorPicker
-              value={color}
-              onChange={(value) => {
-                setColor(value);
-                clearFieldError("color");
-              }}
-              required
-              error={fieldErrors.color}
-            />
-          </div>
-
-          <div className={dialogFooterClassName}>
-            <button
-              type="button"
-              onClick={close}
-              disabled={pending}
-              className={cn(quietButtonClassName, dialogButtonClassName)}
-            >
-              cancel <KbdShortcut text="esc" />
-            </button>
-            <button
-              type="submit"
-              disabled={pending}
-              className={cn(primaryButtonClassName, dialogButtonClassName)}
-            >
-              {pending ? "saving..." : "save"}
-              <KbdShortcut text="ctrl+enter" />
-            </button>
-          </div>
-        </form>
-      </div>
-    </Modal>
+      <ContentFormColorPicker
+        label="COLOR"
+        value={color || undefined}
+        onChange={(value) => {
+          setColor(value ?? "");
+          clearFieldError("color");
+        }}
+        error={fieldErrors.color}
+        required
+      />
+    </ContentForm>
   );
 };
 

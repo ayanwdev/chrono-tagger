@@ -2,6 +2,7 @@
 
 import { Checkbox, Field } from "@headlessui/react";
 import { cn } from "cn";
+import Check from "@/components/icons/check";
 import { focusRing } from "@/app/tags/_components/ui";
 import { formatDateInTimezone } from "@/lib/format";
 
@@ -140,21 +141,12 @@ export const PanelRow = ({
           )}
         >
           {({ checked }) => (
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 12 12"
-              fill="none"
+            <Check
               className={cn(
                 "h-3 w-3 text-background",
                 checked ? "visible" : "invisible",
               )}
-            >
-              <path
-                d="M2 6.5 4.5 9 10 3"
-                stroke="currentColor"
-                strokeWidth="1.5"
-              />
-            </svg>
+            />
           )}
         </Checkbox>
         <ColorBox color={color} />

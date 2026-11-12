@@ -1,24 +1,12 @@
 "use client";
 
-import { cn } from "cn";
-import { useMemo, useState, type FormEvent, type KeyboardEvent } from "react";
-import KbdShortcut from "@/components/shortcut";
+import { useMemo, useState, type SubmitEvent } from "react";
+import { ContentForm } from "@/components/content/content-form/content-form";
+import { ContentFormColorPicker } from "@/components/content/content-form/content-form-color-picker";
+import { ContentFormInput } from "@/components/content/content-form/content-form-input";
 import { BookError, type Book, type BookManager } from "@/lib/managers/book";
-import ColorPicker from "../../tags/_components/ColorPicker";
 import { isHexColor } from "../../tags/_components/utils";
 import AuthorsInput from "./AuthorsInput";
-import {
-  ErrorBanner,
-  FieldError,
-  Modal,
-  dialogButtonClassName,
-  dialogFooterClassName,
-  fieldClassName,
-  inputClassName,
-  labelClassName,
-  primaryButtonClassName,
-  quietButtonClassName,
-} from "../../tags/_components/ui";
 
 const MAX_NAME = 64;
 
@@ -139,99 +127,57 @@ const BookForm = ({ open, book, manager, onClose, onSaved }: BookFormProps) => {
     }
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     void submit();
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault();
-      void submit();
-    }
-  };
-
   return (
-    <Modal open={open} title={book ? "Edit book" : "New book"} onClose={close}>
-      <div className="flex flex-col gap-4">
-        {banner ? (
-          <ErrorBanner message={banner} onRetry={() => void submit()} />
-        ) : null}
-        <form
-          onSubmit={handleSubmit}
-          onKeyDown={handleKeyDown}
-          className="flex flex-col gap-4"
-        >
-          <div className={fieldClassName}>
-            <div className="flex items-center justify-between gap-2">
-              <label htmlFor="book-name" className={labelClassName}>
-                name
-              </label>
-              <span className="text-xs text-foreground/60">
-                {name.length}/{MAX_NAME}
-              </span>
-            </div>
-            <input
-              id="book-name"
-              type="text"
-              value={name}
-              maxLength={MAX_NAME}
-              autoFocus
-              disabled={pending}
-              onChange={(event) => {
-                setName(event.target.value);
-                clearFieldError("name");
-              }}
-              placeholder="BOOK NAME"
-              aria-invalid={!!fieldErrors.name}
-              className={inputClassName}
-            />
-            <FieldError>{fieldErrors.name}</FieldError>
-          </div>
+    <ContentForm
+      open={open}
+      onClose={close}
+      onSubmit={handleSubmit}
+      onRetry={() => void submit()}
+      title={book ? "EDIT BOOK" : "NEW BOOK"}
+      busy={pending}
+      submitDisabled={book !== null && !dirty}
+      error={banner}
+    >
+      <ContentFormInput
+        id="book-name"
+        label="NAME"
+        value={name}
+        onChange={(value) => {
+          setName(value);
+          clearFieldError("name");
+        }}
+        maxLength={MAX_NAME}
+        autoFocus
+        disabled={pending}
+        placeholder="BOOK NAME"
+        error={fieldErrors.name}
+      />
 
-          <AuthorsInput
-            authors={authors}
-            onChange={(nextAuthors) => {
-              setAuthors(nextAuthors);
-              clearFieldError("authors");
-            }}
-            error={fieldErrors.authors}
-            disabled={pending}
-          />
+      <AuthorsInput
+        authors={authors}
+        onChange={(nextAuthors) => {
+          setAuthors(nextAuthors);
+          clearFieldError("authors");
+        }}
+        error={fieldErrors.authors}
+        disabled={pending}
+      />
 
-          <div className={fieldClassName}>
-            <span className={labelClassName}>color</span>
-            <ColorPicker
-              value={color}
-              onChange={(value) => {
-                setColor(value);
-                clearFieldError("color");
-              }}
-              error={fieldErrors.color}
-            />
-          </div>
-
-          <div className={dialogFooterClassName}>
-            <button
-              type="button"
-              onClick={close}
-              disabled={pending}
-              className={cn(quietButtonClassName, dialogButtonClassName)}
-            >
-              cancel <KbdShortcut text="esc" />
-            </button>
-            <button
-              type="submit"
-              disabled={pending || (book !== null && !dirty)}
-              className={cn(primaryButtonClassName, dialogButtonClassName)}
-            >
-              {pending ? "saving..." : "save"}
-              <KbdShortcut text="ctrl+enter" />
-            </button>
-          </div>
-        </form>
-      </div>
-    </Modal>
+      <ContentFormColorPicker
+        label="COLOR"
+        value={color || undefined}
+        onChange={(value) => {
+          setColor(value ?? "");
+          clearFieldError("color");
+        }}
+        error={fieldErrors.color}
+      />
+    </ContentForm>
   );
 };
 

@@ -17,7 +17,7 @@ Make the browser tab title reflect the timer on **every page**:
 
 | Timer state               | Title                                                        |
 | ------------------------- | ------------------------------------------------------------ |
-| stopped (idle or loading) | `ChronoMetro`                                                |
+| stopped (idle or loading) | `ChronoTagger`                                               |
 | running                   | PLAY symbol + space + `hh:mm:ss`, updating as the timer runs |
 | paused                    | PAUSE symbol + space + `hh:mm:ss`, frozen at the paused time |
 
@@ -36,7 +36,7 @@ The title is `PLAY` or `PAUSE`, one normal space, then the clock. Build expected
 
 1. Read `AGENTS.md` / `CLAUDE.md` if present.
 2. Read `app/layout.tsx` (provider tree and any existing `metadata`), the timer page (`app/page.tsx`), `lib/hooks/use-timer.ts`, `lib/managers/timer.ts` (`getElapsedSec`, `ActiveTimer`), and `lib/format.ts` (`formatClock`). If `components/goal-progress-provider.tsx` exists, copy its provider pattern.
-3. Check every page and layout for its own `metadata` / `generateMetadata`. Only the root layout should define a title. If others do, report them: this feature overrides them while the timer is running or paused, and writes `ChronoMetro` when stopped.
+3. Check every page and layout for its own `metadata` / `generateMetadata`. Only the root layout should define a title. If others do, report them: this feature overrides them while the timer is running or paused, and writes `ChronoTagger` when stopped.
 4. Check `next.config` and any middleware or headers for a Content-Security-Policy with `worker-src`. If blob workers are blocked, use the fallback in step 3.
 5. List what you will change before changing it.
 
@@ -54,7 +54,7 @@ A page-level `useTimer()` stops when the user leaves that page, so the title wou
 No React and no DOM.
 
 ```ts
-export const APP_TITLE = "ChronoMetro";
+export const APP_TITLE = "ChronoTagger";
 export const PLAY = "\u25B6\uFE0F";
 export const PAUSE = "\u23F8\uFE0F";
 
@@ -96,8 +96,8 @@ export function getTimerTitle(
 
 ## Edge cases
 
-- **Reload while running or paused:** the title is `ChronoMetro` until the snapshot arrives, then switches. No flash of `--:--:--`.
-- **Reset (stop) or discard:** the title returns to `ChronoMetro` as soon as the doc disappears.
+- **Reload while running or paused:** the title is `ChronoTagger` until the snapshot arrives, then switches. No flash of `--:--:--`.
+- **Reset (stop) or discard:** the title returns to `ChronoTagger` as soon as the doc disappears.
 - **Two tabs open:** both show the same title, since they share the Firestore doc.
 - **Very long sessions:** more than 99 hours shows a three-digit hour count. This is fine.
 
@@ -105,7 +105,7 @@ export function getTimerTitle(
 
 If the project has a test runner, unit-test `getTimerTitle`:
 
-- `loading` and `idle` return `ChronoMetro`.
+- `loading` and `idle` return `ChronoTagger`.
 - `running` at 3725s returns `PLAY + " 01:02:05"`.
 - `paused` at 59s returns `PAUSE + " 00:00:59"`.
 - `running` at 360000s returns `PLAY + " 100:00:00"`.
@@ -117,7 +117,7 @@ If the project has a test runner, unit-test `getTimerTitle`:
 3. Switch to another browser tab for a couple of minutes: the title keeps updating.
 4. Navigate to `/tags` and `/goals`: the title keeps updating.
 5. Pause: the title freezes with the pause symbol. Resume: it ticks again.
-6. Reset: the title returns to `ChronoMetro`. Reload while running: it recovers.
+6. Reset: the title returns to `ChronoTagger`. Reload while running: it recovers.
 7. The timer page behaves exactly as before (clock, buttons, status line, selection summary).
 
 ## Output

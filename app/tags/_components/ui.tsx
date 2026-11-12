@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Button,
   Dialog,
   DialogPanel,
   DialogTitle,
@@ -9,6 +10,7 @@ import {
 } from "@headlessui/react";
 import { cn } from "cn";
 import { Fragment, type ReactNode } from "react";
+import KbdShortcut from "@/components/shortcut";
 
 export const focusRing =
   "focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-foreground";
@@ -89,6 +91,8 @@ type ModalProps = {
   onClose: () => void;
   children: ReactNode;
   className?: string;
+  closeLabel?: string;
+  closeShortcut?: string;
 };
 
 export const Modal = ({
@@ -97,6 +101,8 @@ export const Modal = ({
   onClose,
   children,
   className,
+  closeLabel,
+  closeShortcut,
 }: ModalProps) => {
   return (
     <Transition show={open} as={Fragment}>
@@ -133,14 +139,17 @@ export const Modal = ({
                   <DialogTitle className="text-sm uppercase">
                     {title}
                   </DialogTitle>
-                  <button
+                  <Button
                     type="button"
                     onClick={onClose}
                     className={quietButtonClassName}
                     aria-label="Close dialog"
                   >
-                    esc
-                  </button>
+                    {closeLabel ?? "esc"}
+                    {closeShortcut ? (
+                      <KbdShortcut text={closeShortcut} />
+                    ) : null}
+                  </Button>
                 </div>
                 {children}
               </DialogPanel>

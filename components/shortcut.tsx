@@ -45,22 +45,28 @@ export function useShortcuts(
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.repeat ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        isTypingTarget(event.target)
-      ) {
+      if (event.defaultPrevented || event.repeat) {
         return;
       }
 
-      const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-      const action =
-        shortcutsRef.current[key] ?? shortcutsRef.current[event.key];
+      const key = event.key.toLowerCase();
+      const modifiers = [
+        event.ctrlKey ? "ctrl" : null,
+        event.metaKey ? "meta" : null,
+        event.altKey ? "alt" : null,
+        event.shiftKey ? "shift" : null,
+      ].filter(Boolean);
+      const hasModifier = modifiers.length > 0;
+      const combo = [...modifiers, key].join("+");
+      const action = hasModifier
+        ? shortcutsRef.current[combo]
+        : (shortcutsRef.current[key] ?? shortcutsRef.current[event.key]);
 
       if (!action) {
+        return;
+      }
+
+      if (isTypingTarget(event.target) && !event.ctrlKey && !event.metaKey) {
         return;
       }
 
