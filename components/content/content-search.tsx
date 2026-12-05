@@ -3,7 +3,7 @@
 import { Button, Field, Input, Label } from "@headlessui/react";
 import { cn } from "cn";
 import { useRef } from "react";
-import { inputClassName } from "@/app/tags/_components/ui";
+import { inputClassName } from "@/components/ui";
 import KbdShortcut, { useShortcuts } from "@/components/shortcut";
 
 export type ContentSearchProps = {

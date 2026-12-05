@@ -9,7 +9,7 @@ import {
   type Category,
   type CategoryManager,
 } from "@/lib/managers/category";
-import { COLOR_PRESETS, errorMessage, isHexColor } from "./utils";
+import { COLOR_PRESETS, errorMessage, isHexColor } from "@/components/utils";
 
 type CategoryField = "name" | "color";
 type FieldErrors = Partial<Record<CategoryField, string>>;

@@ -8,7 +8,7 @@ import {
   ErrorBanner,
   LoadingText,
   focusRing,
-} from "@/app/tags/_components/ui";
+} from "@/components/ui";
 
 type ContentListState = "loading" | "error" | "empty" | "no-matches" | "ready";
 

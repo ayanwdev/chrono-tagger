@@ -11,7 +11,7 @@ import {
   type Tag,
   type TagManager,
 } from "@/lib/managers/tag";
-import { errorMessage } from "./utils";
+import { errorMessage } from "@/components/utils";
 
 export type SortBy = "name" | "lastUsed";
 

@@ -11,7 +11,7 @@ import { useItemLookups } from "@/lib/hooks/use-item-lookups";
 import type { GoalWithProgress } from "@/lib/hooks/use-goal-progress";
 import { createGoalManager, type Goal } from "@/lib/managers/goal";
 import ConfirmDialog from "@/app/tags/_components/ConfirmDialog";
-import { LoadingText } from "@/app/tags/_components/ui";
+import { LoadingText } from "@/components/ui";
 import GoalForm from "./_components/GoalForm";
 import { GoalList } from "./_components/GoalList";
 import {

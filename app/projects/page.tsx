@@ -21,7 +21,7 @@ import {
   type ProjectStatus,
 } from "@/lib/managers/project";
 import ConfirmDialog from "../tags/_components/ConfirmDialog";
-import { ErrorBanner, LoadingText } from "../tags/_components/ui";
+import { ErrorBanner, LoadingText } from "@/components/ui";
 import DeadlineLabel from "./_components/DeadlineLabel";
 import ProjectForm from "./_components/ProjectForm";
 import { useProjectsData } from "./_components/use-projects-data";

@@ -17,7 +17,7 @@ import {
   type Project,
   type ProjectManager,
 } from "@/lib/managers/project";
-import { isHexColor } from "../../tags/_components/utils";
+import { isHexColor } from "@/components/utils";
 
 const MAX_NAME = 64;
 const ESTIMATE_ERROR =

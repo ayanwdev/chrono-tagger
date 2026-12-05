@@ -3,7 +3,7 @@
 import { Field, Input } from "@headlessui/react";
 import type { ReactNode } from "react";
 import { formatDuration, parseDuration } from "@/lib/format";
-import { FieldError, inputClassName } from "@/app/tags/_components/ui";
+import { FieldError, inputClassName } from "@/components/ui";
 
 type DurationInputProps = {
   id?: string;

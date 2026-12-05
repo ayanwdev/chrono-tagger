@@ -16,8 +16,8 @@ import type { Tag } from "@/lib/managers/tag";
 import CategoryForm from "./_components/CategoryForm";
 import ConfirmDialog from "./_components/ConfirmDialog";
 import TagForm from "./_components/TagForm";
-import { LoadingText, focusRing } from "./_components/ui";
-import { formatRate } from "./_components/utils";
+import { LoadingText, focusRing } from "@/components/ui";
+import { formatRate } from "@/components/utils";
 import { useTagsData, type SortBy } from "./_components/use-tags-data";
 
 const tabClassName = ({ selected }: { selected: boolean }) =>

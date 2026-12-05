@@ -2,8 +2,9 @@
 
 import { doc, onSnapshot } from "firebase/firestore";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { errorMessage } from "@/app/tags/_components/utils";
+import { errorMessage } from "@/components/utils";
 import { db } from "@/lib/firebase";
+import type { WeekStart } from "@/lib/goal-utils";
 import {
   createBookManager,
   type Book,
@@ -58,8 +59,23 @@ function isValidTimezone(timezone: string): boolean {
   }
 }
 
+const WEEK_STARTS: WeekStart[] = [
+  "mon",
+  "tue",
+  "wed",
+  "thu",
+  "fri",
+  "sat",
+  "sun",
+];
+
+function isWeekStart(value: unknown): value is WeekStart {
+  return typeof value === "string" && WEEK_STARTS.includes(value as WeekStart);
+}
+
 export function useProfileTimezone(uid: string | null, open: boolean) {
   const [timezone, setTimezone] = useState<string | null>(null);
+  const [weekStart, setWeekStart] = useState<WeekStart | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
@@ -86,6 +102,7 @@ export function useProfileTimezone(uid: string | null, open: boolean) {
         }
 
         const nextTimezone = snapshot.data().timezone;
+        const nextWeekStart = snapshot.data().weekStart;
 
         if (
           typeof nextTimezone !== "string" ||
@@ -98,6 +115,7 @@ export function useProfileTimezone(uid: string | null, open: boolean) {
         }
 
         setTimezone(nextTimezone);
+        setWeekStart(isWeekStart(nextWeekStart) ? nextWeekStart : "mon");
         setError(null);
         setLoading(false);
       },
@@ -109,7 +127,7 @@ export function useProfileTimezone(uid: string | null, open: boolean) {
     );
   }, [open, uid, version]);
 
-  return { timezone, loading, error, reload };
+  return { timezone, weekStart, loading, error, reload };
 }
 
 export function usePanelData(

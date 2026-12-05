@@ -8,7 +8,7 @@ import {
   fieldClassName,
   focusRing,
   labelClassName,
-} from "@/app/tags/_components/ui";
+} from "@/components/ui";
 import { ContentFormLabel } from "./content-form-field";
 
 type ContentFormSwitchProps = {

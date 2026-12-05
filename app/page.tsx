@@ -9,7 +9,7 @@ import {
   focusRing,
   primaryButtonClassName,
   quietButtonClassName,
-} from "@/app/tags/_components/ui";
+} from "@/components/ui";
 import { Panel } from "@/components/panel";
 import CtrlButton from "@/components/timer/button";
 import { SelectionLine } from "@/components/timer/selection-line";

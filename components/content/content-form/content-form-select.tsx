@@ -2,7 +2,7 @@
 
 import { cn } from "cn";
 import type { ReactNode } from "react";
-import { focusRing } from "@/app/tags/_components/ui";
+import { focusRing } from "@/components/ui";
 import Dropdown from "@/components/dropdown";
 import Down from "@/components/icons/down";
 import { ContentFormField } from "./content-form-field";

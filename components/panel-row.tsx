@@ -3,7 +3,7 @@
 import { Checkbox, Field } from "@headlessui/react";
 import { cn } from "cn";
 import Check from "@/components/icons/check";
-import { focusRing } from "@/app/tags/_components/ui";
+import { focusRing } from "@/components/ui";
 import { formatDateInTimezone } from "@/lib/format";
 
 export type PanelRowProps = {

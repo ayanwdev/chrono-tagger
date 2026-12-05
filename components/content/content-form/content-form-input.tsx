@@ -1,9 +1,9 @@
 "use client";
 
-import { Input } from "@headlessui/react";
+import { Input, Textarea } from "@headlessui/react";
 import { cn } from "cn";
 import type { ComponentProps, ReactNode } from "react";
-import { inputClassName } from "@/app/tags/_components/ui";
+import { inputClassName } from "@/components/ui";
 import { ContentFormField } from "./content-form-field";
 
 type ContentFormInputProps = {
@@ -22,6 +22,8 @@ type ContentFormInputProps = {
   hint?: ReactNode;
   inputMode?: ComponentProps<"input">["inputMode"];
   suffix?: ReactNode;
+  /** Render a 3-row headlessui `Textarea` instead of an `Input`. */
+  multiline?: boolean;
 };
 
 export const ContentFormInput = ({
@@ -40,8 +42,28 @@ export const ContentFormInput = ({
   hint,
   inputMode,
   suffix,
+  multiline = false,
 }: ContentFormInputProps) => {
-  const input = (
+  const input = multiline ? (
+    <Textarea
+      id={id}
+      name={name}
+      value={value}
+      maxLength={maxLength}
+      required={required}
+      autoFocus={autoFocus}
+      disabled={disabled}
+      rows={3}
+      onChange={(event) => onChange(event.target.value)}
+      placeholder={placeholder}
+      aria-invalid={!!error}
+      className={cn(
+        inputClassName,
+        "min-h-24 resize-y",
+        suffix && "min-w-0 flex-1",
+      )}
+    />
+  ) : (
     <Input
       id={id}
       name={name}

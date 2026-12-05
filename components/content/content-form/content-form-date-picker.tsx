@@ -3,7 +3,7 @@
 import { cn } from "cn";
 import { useTheme } from "next-themes";
 import type { ReactNode } from "react";
-import { inputClassName } from "@/app/tags/_components/ui";
+import { inputClassName } from "@/components/ui";
 import Down from "@/components/icons/down";
 import { formatDeadlineDate } from "@/lib/format";
 import { ContentFormField } from "./content-form-field";
@@ -15,6 +15,8 @@ type ContentFormDatePickerProps = {
   error?: string;
   disabled?: boolean;
   min?: string;
+  /** Latest selectable day key, `YYYY-MM-DD`. */
+  max?: string;
   id?: string;
 };
 
@@ -25,6 +27,7 @@ export const ContentFormDatePicker = ({
   error,
   disabled,
   min,
+  max,
   id,
 }: ContentFormDatePickerProps) => {
   const { resolvedTheme } = useTheme();
@@ -48,6 +51,7 @@ export const ContentFormDatePicker = ({
           type="date"
           value={value}
           min={min}
+          max={max}
           disabled={disabled}
           onChange={(event) => onChange(event.target.value)}
           onClick={(event) => {

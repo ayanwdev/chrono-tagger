@@ -8,7 +8,7 @@ import {
   dialogFooterClassName,
   primaryButtonClassName,
   quietButtonClassName,
-} from "@/app/tags/_components/ui";
+} from "@/components/ui";
 
 type ContentFormFooterProps = {
   cancelLabel?: string;

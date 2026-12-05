@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { cn } from "cn";
 import KbdShortcut from "@/components/shortcut";
-import { errorMessage } from "./utils";
+import { errorMessage } from "@/components/utils";
 import {
   ErrorBanner,
   Modal,
@@ -11,7 +11,7 @@ import {
   dialogFooterClassName,
   primaryButtonClassName,
   quietButtonClassName,
-} from "./ui";
+} from "@/components/ui";
 
 type ConfirmDialogProps = {
   open: boolean;

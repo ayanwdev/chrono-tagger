@@ -6,11 +6,7 @@ import { formatDateInTimezone } from "@/lib/format";
 import { createBookManager, type Book } from "@/lib/managers/book";
 import { createCategoryManager, type Category } from "@/lib/managers/category";
 import { createProjectManager, type Project } from "@/lib/managers/project";
-import {
-  createSessionManager,
-  type Cursor,
-  type Session,
-} from "@/lib/managers/session";
+import { createSessionManager, type Session } from "@/lib/managers/session";
 import { createTagManager, type Tag } from "@/lib/managers/tag";
 
 export const DASHBOARD_DAYS = 30;
@@ -19,7 +15,6 @@ export const UNCATEGORIZED_COLOR = "#71717B";
 const UNCATEGORIZED = "UNCATEGORIZED";
 const UNASSIGNED = "UNASSIGNED";
 const MAX_SESSIONS = 5000;
-const LOG_PAGE_SIZE = 20;
 
 export type DailyActivity = {
   date: string;
@@ -291,108 +286,4 @@ export function useDashboardData(uid: string | null, timezone: string | null) {
   }, [load]);
 
   return { data, loading, error, reload: load };
-}
-
-export function useSessionLog(uid: string | null, enabled: boolean) {
-  const manager = useMemo(
-    () => (uid ? createSessionManager(uid) : null),
-    [uid],
-  );
-  const [sessions, setSessions] = useState<Session[]>([]);
-  const [cursor, setCursor] = useState<Cursor | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const requestId = useRef(0);
-
-  const loadFirstPage = useCallback(() => {
-    if (!manager || !enabled) {
-      return;
-    }
-
-    const request = ++requestId.current;
-
-    void (async () => {
-      setLoading(true);
-      setError(null);
-
-      try {
-        const page = await manager.listSessions({ limit: LOG_PAGE_SIZE });
-
-        if (request !== requestId.current) {
-          return;
-        }
-
-        setSessions(page.sessions);
-        setCursor(page.nextCursor);
-        setLoading(false);
-      } catch (err) {
-        if (request !== requestId.current) {
-          return;
-        }
-
-        setError(errorMessage(err, "Could not load your sessions."));
-        setLoading(false);
-      }
-    })();
-  }, [enabled, manager]);
-
-  useEffect(() => {
-    if (!enabled) {
-      return;
-    }
-
-    loadFirstPage();
-
-    return () => {
-      requestId.current += 1;
-    };
-  }, [enabled, loadFirstPage]);
-
-  const loadMore = useCallback(() => {
-    if (!manager || cursor === null || loadingMore) {
-      return;
-    }
-
-    const request = requestId.current;
-
-    void (async () => {
-      setLoadingMore(true);
-      setError(null);
-
-      try {
-        const page = await manager.listSessions({
-          limit: LOG_PAGE_SIZE,
-          cursor,
-        });
-
-        if (request !== requestId.current) {
-          return;
-        }
-
-        setSessions((current) => [...current, ...page.sessions]);
-        setCursor(page.nextCursor);
-      } catch (err) {
-        if (request !== requestId.current) {
-          return;
-        }
-
-        setError(errorMessage(err, "Could not load more sessions."));
-      } finally {
-        if (request === requestId.current) {
-          setLoadingMore(false);
-        }
-      }
-    })();
-  }, [cursor, loadingMore, manager]);
-
-  return {
-    sessions,
-    loading,
-    loadingMore,
-    error,
-    hasMore: cursor !== null,
-    loadMore,
-    reload: loadFirstPage,
-  };
 }

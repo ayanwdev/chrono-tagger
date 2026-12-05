@@ -31,7 +31,7 @@ import {
   ErrorBanner,
   LoadingText,
   focusRing,
-} from "@/app/tags/_components/ui";
+} from "@/components/ui";
 import { TIMER_LIMITS, type TimerSelection } from "@/lib/managers/timer";
 import { usePanelData, useProfileTimezone } from "./panel-data";
 import { PanelRow } from "./panel-row";

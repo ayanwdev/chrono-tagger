@@ -5,7 +5,7 @@ import { ContentForm } from "@/components/content/content-form/content-form";
 import { ContentFormColorPicker } from "@/components/content/content-form/content-form-color-picker";
 import { ContentFormInput } from "@/components/content/content-form/content-form-input";
 import { BookError, type Book, type BookManager } from "@/lib/managers/book";
-import { isHexColor } from "../../tags/_components/utils";
+import { isHexColor } from "@/components/utils";
 import AuthorsInput from "./AuthorsInput";
 
 const MAX_NAME = 64;

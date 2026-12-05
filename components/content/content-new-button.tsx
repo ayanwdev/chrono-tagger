@@ -2,7 +2,7 @@
 
 import { Button } from "@headlessui/react";
 import { cn } from "cn";
-import { primaryButtonClassName } from "@/app/tags/_components/ui";
+import { primaryButtonClassName } from "@/components/ui";
 import KbdShortcut from "@/components/shortcut";
 
 type ContentNewButtonProps = {

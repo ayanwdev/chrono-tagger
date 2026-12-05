@@ -9,13 +9,13 @@ import { ContentFormSelect } from "@/components/content/content-form/content-for
 import { ContentFormSwitch } from "@/components/content/content-form/content-form-switch";
 import type { Category } from "@/lib/managers/category";
 import { TagError, type Tag, type TagManager } from "@/lib/managers/tag";
-import { focusRing } from "./ui";
+import { focusRing } from "@/components/ui";
 import {
   errorMessage,
   formatMajorUnits,
   isHexColor,
   parseMajorUnits,
-} from "./utils";
+} from "@/components/utils";
 
 type TagField = "name" | "categoryId" | "color" | "billable" | "billingRate";
 type FieldErrors = Partial<Record<TagField, string>>;

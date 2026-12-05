@@ -9,7 +9,7 @@ import {
   labelClassName,
   primaryButtonClassName,
   quietButtonClassName,
-} from "../../tags/_components/ui";
+} from "@/components/ui";
 
 const MAX_AUTHORS = 10;
 

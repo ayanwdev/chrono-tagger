@@ -3,11 +3,7 @@
 import { Field, Label } from "@headlessui/react";
 import { cn } from "cn";
 import type { ReactNode } from "react";
-import {
-  FieldError,
-  fieldClassName,
-  labelClassName,
-} from "@/app/tags/_components/ui";
+import { FieldError, fieldClassName, labelClassName } from "@/components/ui";
 
 type ContentFormLabelProps = {
   children?: ReactNode;

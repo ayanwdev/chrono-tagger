@@ -12,7 +12,7 @@ import type { Book } from "@/lib/managers/book";
 import BookForm from "./_components/BookForm";
 import { useBooksData } from "./_components/use-books-data";
 import ConfirmDialog from "../tags/_components/ConfirmDialog";
-import { LoadingText } from "../tags/_components/ui";
+import { LoadingText } from "@/components/ui";
 
 const sortOptions = [
   { value: "name", label: "NAME" },

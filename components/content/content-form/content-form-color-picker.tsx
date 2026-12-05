@@ -8,8 +8,8 @@ import {
   inputClassName,
   labelClassName,
   quietButtonClassName,
-} from "@/app/tags/_components/ui";
-import { COLOR_PRESETS } from "@/app/tags/_components/utils";
+} from "@/components/ui";
+import { COLOR_PRESETS } from "@/components/utils";
 import { Plus } from "@/components/icons/plus";
 import { normalizeColor } from "@/lib/colors";
 import { ContentFormField } from "./content-form-field";

@@ -3,7 +3,7 @@
 import { Button } from "@headlessui/react";
 import { cn } from "cn";
 import type { ReactNode } from "react";
-import { focusRing } from "@/app/tags/_components/ui";
+import { focusRing } from "@/components/ui";
 import {
   ContentManageButton,
   type ContentManageButtonProps,
@@ -14,6 +14,7 @@ const TRAILING_WIDTH = "md:w-[14ch]";
 
 export type ContentRowProps = {
   color?: string;
+  hideColor?: boolean;
   title: string;
   subtitle?: ReactNode;
   details?: ReactNode;
@@ -32,6 +33,7 @@ const renderText = (content: ReactNode) =>
 
 export const ContentRow = ({
   color,
+  hideColor = false,
   title,
   subtitle,
   details,
@@ -52,11 +54,13 @@ export const ContentRow = ({
             focusRing,
           )}
         >
-          <span
-            aria-hidden="true"
-            className={cn("mt-0.5 md:mt-0", SWATCH_CLASS)}
-            style={color ? { backgroundColor: color } : undefined}
-          />
+          {hideColor ? null : (
+            <span
+              aria-hidden="true"
+              className={cn("mt-0.5 md:mt-0", SWATCH_CLASS)}
+              style={color ? { backgroundColor: color } : undefined}
+            />
+          )}
           <span className="flex min-w-0 flex-1 flex-col gap-1 md:gap-0.5">
             <span className="min-w-0 truncate" title={title}>
               {title}

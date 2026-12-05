@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, type ReactNode, type SubmitEvent } from "react";
-import { ErrorBanner, Modal } from "@/app/tags/_components/ui";
+import { ErrorBanner, Modal } from "@/components/ui";
 import { useShortcuts } from "@/components/shortcut";
 import { ContentFormFooter } from "./content-form-footer";
 
