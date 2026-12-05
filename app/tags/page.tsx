@@ -9,7 +9,8 @@ import { ContentHeader } from "@/components/content/content-header";
 import { ContentList } from "@/components/content/content-list";
 import { ContentRow } from "@/components/content/content-row";
 import { LastUsed } from "@/components/last-used";
-import { useShortcuts } from "@/components/shortcut";
+import { useKeybind } from "@/components/keybinds/use-keybind";
+import Shortcut from "@/components/shortcut";
 import { useDebouncedValue } from "@/components/use-debounced-value";
 import type { Category } from "@/lib/managers/category";
 import type { Tag } from "@/lib/managers/tag";
@@ -221,17 +222,16 @@ export default function Tags() {
     reload();
   }, [managers, deletingCategory, reload]);
 
-  useShortcuts(
-    {
-      n: () => {
-        if (tabIndex === 0) {
-          openNewTag();
-        } else {
-          openNewCategory();
-        }
-      },
-      "1": () => setTabIndex(0),
-      "2": () => setTabIndex(1),
+  useKeybind("tags.tab-tags", () => setTabIndex(0));
+  useKeybind("tags.tab-categories", () => setTabIndex(1));
+  useKeybind(
+    "content.new",
+    () => {
+      if (tabIndex === 0) {
+        openNewTag();
+      } else {
+        openNewCategory();
+      }
     },
     { enabled: !dialogOpen },
   );
@@ -283,12 +283,10 @@ export default function Tags() {
       >
         <TabList className="flex border border-foreground/20">
           <Tab className={tabClassName}>
-            tags{" "}
-            <span className="hidden text-xs opacity-60 md:inline">[1]</span>
+            tags <Shortcut id="tags.tab-tags" />
           </Tab>
           <Tab className={tabClassName}>
-            categories{" "}
-            <span className="hidden text-xs opacity-60 md:inline">[2]</span>
+            categories <Shortcut id="tags.tab-categories" />
           </Tab>
         </TabList>
         <TabPanels className="mt-2">

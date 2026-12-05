@@ -16,7 +16,8 @@ import { usePathname } from "next/navigation";
 import type { ComponentProps, CSSProperties, ReactNode, Ref } from "react";
 import Check from "./icons/check";
 import Down from "./icons/down";
-import KbdShortcut from "./shortcut";
+import Shortcut from "./shortcut";
+import type { KeybindId } from "@/lib/keybinds/registry";
 
 type DropdownLink = { href: string; text: string; color?: string };
 type DropdownButton = {
@@ -25,7 +26,7 @@ type DropdownButton = {
   color?: string;
   disabled?: boolean;
   selected?: boolean;
-  shortcut?: string;
+  keybind?: KeybindId;
 };
 
 type DropdownVariant = "default" | "content";
@@ -133,7 +134,7 @@ const Dropdown = ({
             style={itemStyle(button.color)}
           >
             {button.text.toUpperCase()}
-            {button.shortcut ? <KbdShortcut text={button.shortcut} /> : null}
+            {button.keybind ? <Shortcut id={button.keybind} /> : null}
             {button.selected ? <Check /> : null}
           </MenuItem>
         ))}

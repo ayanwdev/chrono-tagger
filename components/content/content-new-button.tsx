@@ -3,18 +3,19 @@
 import { Button } from "@headlessui/react";
 import { cn } from "cn";
 import { primaryButtonClassName } from "@/components/ui";
-import KbdShortcut from "@/components/shortcut";
+import Shortcut from "@/components/shortcut";
+import type { KeybindId } from "@/lib/keybinds/registry";
 
 type ContentNewButtonProps = {
   label?: string;
-  shortcut?: string;
+  keybind?: KeybindId;
   onClick: () => void;
   disabled?: boolean;
 };
 
 export const ContentNewButton = ({
   label = "new",
-  shortcut = "n",
+  keybind = "content.new",
   onClick,
   disabled,
 }: ContentNewButtonProps) => {
@@ -28,7 +29,7 @@ export const ContentNewButton = ({
         "h-11 shrink-0 justify-center whitespace-nowrap md:h-9",
       )}
     >
-      {label} <KbdShortcut text={shortcut} />
+      {label} <Shortcut id={keybind} />
     </Button>
   );
 };

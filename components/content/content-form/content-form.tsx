@@ -1,8 +1,13 @@
 "use client";
 
-import { useRef, type ReactNode, type SubmitEvent } from "react";
+import {
+  useRef,
+  type ReactNode,
+  type RefObject,
+  type SubmitEvent,
+} from "react";
+import { useKeybind } from "@/components/keybinds/use-keybind";
 import { ErrorBanner, Modal } from "@/components/ui";
-import { useShortcuts } from "@/components/shortcut";
 import { ContentFormFooter } from "./content-form-footer";
 
 type ContentFormProps = {
@@ -12,14 +17,23 @@ type ContentFormProps = {
   onRetry?: () => void;
   title: string;
   submitLabel?: string;
-  submitShortcut?: string;
   cancelLabel?: string;
-  cancelShortcut?: string;
   busy?: boolean;
   submitDisabled?: boolean;
   error?: string | null;
   children: ReactNode;
   headerMeta?: ReactNode;
+};
+
+type ContentFormKeybindsProps = {
+  formRef: RefObject<HTMLFormElement | null>;
+};
+
+const ContentFormKeybinds = ({ formRef }: ContentFormKeybindsProps) => {
+  useKeybind("dialog.save", () => formRef.current?.requestSubmit());
+  useKeybind("dialog.save-meta", () => formRef.current?.requestSubmit());
+
+  return null;
 };
 
 export const ContentForm = ({
@@ -29,9 +43,7 @@ export const ContentForm = ({
   onRetry,
   title,
   submitLabel = "SAVE",
-  submitShortcut = "CTRL+ENTER",
   cancelLabel = "CANCEL",
-  cancelShortcut = "ESC",
   busy,
   submitDisabled,
   error,
@@ -40,27 +52,14 @@ export const ContentForm = ({
 }: ContentFormProps) => {
   const formRef = useRef<HTMLFormElement>(null);
 
-  useShortcuts(
-    {
-      "ctrl+enter": () => formRef.current?.requestSubmit(),
-      "meta+enter": () => formRef.current?.requestSubmit(),
-    },
-    { enabled: open },
-  );
-
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     void onSubmit(event);
   };
 
   return (
-    <Modal
-      open={open}
-      title={title}
-      onClose={onClose}
-      closeLabel="CLOSE"
-      closeShortcut={cancelShortcut}
-    >
+    <Modal open={open} title={title} onClose={onClose} closeLabel="CLOSE">
+      <ContentFormKeybinds formRef={formRef} />
       <div className="flex flex-col gap-4">
         {headerMeta ? (
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-foreground/60 uppercase">
@@ -76,9 +75,7 @@ export const ContentForm = ({
           {error ? <ErrorBanner message={error} onRetry={onRetry} /> : null}
           <ContentFormFooter
             cancelLabel={cancelLabel}
-            cancelShortcut={cancelShortcut}
             submitLabel={submitLabel}
-            submitShortcut={submitShortcut}
             onCancel={onClose}
             busy={busy}
             submitDisabled={submitDisabled}

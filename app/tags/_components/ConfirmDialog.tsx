@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { cn } from "cn";
-import KbdShortcut from "@/components/shortcut";
+import Shortcut from "@/components/shortcut";
 import { errorMessage } from "@/components/utils";
 import {
   ErrorBanner,
@@ -59,7 +59,13 @@ const ConfirmDialog = ({
   };
 
   return (
-    <Modal open={open} title={title} onClose={handleClose}>
+    <Modal
+      open={open}
+      title={title}
+      onClose={handleClose}
+      closeLabel="ESC"
+      closeKeybind={null}
+    >
       <div className="flex flex-col gap-4">
         {error ? (
           <ErrorBanner message={error} onRetry={() => void confirm()} />
@@ -74,7 +80,7 @@ const ConfirmDialog = ({
             disabled={pending}
             className={cn(quietButtonClassName, dialogButtonClassName)}
           >
-            cancel <KbdShortcut text="esc" />
+            cancel <Shortcut id="dialog.close" />
           </button>
           <button
             type="button"

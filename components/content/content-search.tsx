@@ -3,8 +3,9 @@
 import { Button, Field, Input, Label } from "@headlessui/react";
 import { cn } from "cn";
 import { useRef } from "react";
+import { useKeybind } from "@/components/keybinds/use-keybind";
 import { inputClassName } from "@/components/ui";
-import KbdShortcut, { useShortcuts } from "@/components/shortcut";
+import Shortcut from "@/components/shortcut";
 
 export type ContentSearchProps = {
   value: string;
@@ -21,12 +22,7 @@ export const ContentSearch = ({
 }: ContentSearchProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useShortcuts(
-    {
-      "/": () => inputRef.current?.focus(),
-    },
-    { enabled },
-  );
+  useKeybind("content.search", () => inputRef.current?.focus(), { enabled });
 
   return (
     <Field className="relative w-full min-w-0">
@@ -62,7 +58,7 @@ export const ContentSearch = ({
         </Button>
       ) : (
         <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2">
-          <KbdShortcut text="/" />
+          <Shortcut id="content.search" />
         </span>
       )}
     </Field>

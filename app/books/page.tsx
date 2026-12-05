@@ -6,7 +6,7 @@ import { ContentHeader } from "@/components/content/content-header";
 import { ContentList } from "@/components/content/content-list";
 import { ContentRow } from "@/components/content/content-row";
 import { LastUsed } from "@/components/last-used";
-import { useShortcuts } from "@/components/shortcut";
+import { useKeybind } from "@/components/keybinds/use-keybind";
 import { useDebouncedValue } from "@/components/use-debounced-value";
 import type { Book } from "@/lib/managers/book";
 import BookForm from "./_components/BookForm";
@@ -78,12 +78,7 @@ export default function Books() {
     reload();
   }, [manager, deletingBook, reload]);
 
-  useShortcuts(
-    {
-      n: openNewBook,
-    },
-    { enabled: !dialogOpen },
-  );
+  useKeybind("content.new", openNewBook, { enabled: !dialogOpen });
 
   if (!uid) {
     return (

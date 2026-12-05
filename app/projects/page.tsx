@@ -9,10 +9,11 @@ import { ContentBadge } from "@/components/content/content-badge";
 import { ContentRow } from "@/components/content/content-row";
 import { LastUsed } from "@/components/last-used";
 import { ProgressBar } from "@/components/progress-bar";
-import { useShortcuts } from "@/components/shortcut";
+import { useKeybind } from "@/components/keybinds/use-keybind";
 import { useDebouncedValue } from "@/components/use-debounced-value";
 import { db } from "@/lib/firebase";
 import { formatDuration } from "@/lib/format";
+import type { KeybindId } from "@/lib/keybinds/registry";
 import {
   ProjectError,
   projectProgress,
@@ -81,18 +82,19 @@ function ProjectProgress({ project }: { project: Project }) {
   );
 }
 
-const statusShortcuts: Record<string, ProjectStatus> = {
-  "1": "active",
-  "2": "overdue",
-  "3": "completed",
-  "4": "all",
-};
-
-const statusOptions: { value: ProjectStatus; label: string }[] = [
-  { value: "active", label: "ACTIVE" },
-  { value: "overdue", label: "OVERDUE" },
-  { value: "completed", label: "COMPLETED" },
-  { value: "all", label: "ALL" },
+const statusOptions: {
+  value: ProjectStatus;
+  label: string;
+  keybind: KeybindId;
+}[] = [
+  { value: "active", label: "ACTIVE", keybind: "projects.filter-active" },
+  { value: "overdue", label: "OVERDUE", keybind: "projects.filter-overdue" },
+  {
+    value: "completed",
+    label: "COMPLETED",
+    keybind: "projects.filter-completed",
+  },
+  { value: "all", label: "ALL", keybind: "projects.filter-all" },
 ];
 
 const sortOptions: { value: ProjectSortBy; label: string }[] = [
@@ -272,18 +274,19 @@ export default function Projects() {
     }
   };
 
-  useShortcuts(
-    {
-      n: openNewProject,
-      ...Object.fromEntries(
-        Object.entries(statusShortcuts).map(([key, value]) => [
-          key,
-          () => setStatus(value),
-        ]),
-      ),
-    },
-    { enabled: !dialogOpen },
-  );
+  useKeybind("content.new", openNewProject, { enabled: !dialogOpen });
+  useKeybind("projects.filter-active", () => setStatus("active"), {
+    enabled: !dialogOpen,
+  });
+  useKeybind("projects.filter-overdue", () => setStatus("overdue"), {
+    enabled: !dialogOpen,
+  });
+  useKeybind("projects.filter-completed", () => setStatus("completed"), {
+    enabled: !dialogOpen,
+  });
+  useKeybind("projects.filter-all", () => setStatus("all"), {
+    enabled: !dialogOpen,
+  });
 
   if (!uid || profileLoading) {
     return (

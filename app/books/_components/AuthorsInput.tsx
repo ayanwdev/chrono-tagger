@@ -2,7 +2,7 @@
 
 import { cn } from "cn";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import KbdShortcut from "@/components/shortcut";
+import Shortcut from "@/components/shortcut";
 import {
   FieldError,
   inputClassName,
@@ -127,7 +127,7 @@ const AuthorsInput = ({
             "10/10"
           ) : (
             <>
-              add author <KbdShortcut text="enter" />
+              add author <Shortcut id="authors.add" />
             </>
           )}
         </button>

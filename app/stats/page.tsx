@@ -16,7 +16,8 @@ import { ContentHeader } from "@/components/content/content-header";
 import { ContentList } from "@/components/content/content-list";
 import SessionForm from "@/components/content/content-form/session-form";
 import { useProfileTimezone } from "@/components/panel-data";
-import KbdShortcut, { useShortcuts } from "@/components/shortcut";
+import { useKeybind } from "@/components/keybinds/use-keybind";
+import Shortcut from "@/components/shortcut";
 import { StatsDashboard } from "@/components/stats/stats-dashboard";
 import { StatsSessionEntry } from "@/components/stats/stats-session-entry";
 import {
@@ -122,26 +123,17 @@ function StatsTabs({ uid, timezone }: { uid: string; timezone: string }) {
 
   // Registered at the page level: TabPanels stay mounted, so a shortcut
   // registered inside a panel would also fire on the dashboard.
-  useShortcuts(
-    {
-      "1": () => setTabIndex(0),
-      "2": () => setTabIndex(1),
-      n: () => {
-        if (tabIndex === 1) {
-          setEditing(null);
-          setFormSession((session) => session + 1);
-          setFormOpen(true);
-        }
-      },
-    },
-    { enabled: !dialogOpen },
-  );
-
   const openNew = useCallback(() => {
     setEditing(null);
     setFormSession((session) => session + 1);
     setFormOpen(true);
   }, []);
+
+  useKeybind("stats.tab-dashboard", () => setTabIndex(0));
+  useKeybind("stats.tab-log", () => setTabIndex(1));
+  useKeybind("content.new", openNew, {
+    enabled: tabIndex === 1 && !dialogOpen,
+  });
 
   const openEdit = useCallback((session: Session) => {
     setEditing(session);
@@ -188,10 +180,10 @@ function StatsTabs({ uid, timezone }: { uid: string; timezone: string }) {
       <TabGroup selectedIndex={tabIndex} onChange={setTabIndex}>
         <TabList className="flex border border-foreground/20">
           <Tab className={tabClassName}>
-            dashboard <KbdShortcut text="1" />
+            dashboard <Shortcut id="stats.tab-dashboard" />
           </Tab>
           <Tab className={tabClassName}>
-            log <KbdShortcut text="2" />
+            log <Shortcut id="stats.tab-log" />
           </Tab>
         </TabList>
 

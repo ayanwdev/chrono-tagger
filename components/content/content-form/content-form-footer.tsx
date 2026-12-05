@@ -2,7 +2,7 @@
 
 import { Button } from "@headlessui/react";
 import { cn } from "cn";
-import KbdShortcut from "@/components/shortcut";
+import Shortcut from "@/components/shortcut";
 import {
   dialogButtonClassName,
   dialogFooterClassName,
@@ -12,9 +12,7 @@ import {
 
 type ContentFormFooterProps = {
   cancelLabel?: string;
-  cancelShortcut?: string;
   submitLabel?: string;
-  submitShortcut?: string;
   onCancel: () => void;
   busy?: boolean;
   submitDisabled?: boolean;
@@ -22,9 +20,7 @@ type ContentFormFooterProps = {
 
 export const ContentFormFooter = ({
   cancelLabel = "CANCEL",
-  cancelShortcut = "ESC",
   submitLabel = "SAVE",
-  submitShortcut = "CTRL+ENTER",
   onCancel,
   busy,
   submitDisabled,
@@ -36,7 +32,7 @@ export const ContentFormFooter = ({
       className={cn(quietButtonClassName, dialogButtonClassName)}
     >
       {cancelLabel}
-      {cancelShortcut ? <KbdShortcut text={cancelShortcut} /> : null}
+      <Shortcut id="dialog.close" />
     </Button>
     <Button
       type="submit"
@@ -44,7 +40,7 @@ export const ContentFormFooter = ({
       className={cn(primaryButtonClassName, dialogButtonClassName)}
     >
       {busy ? "SAVING..." : submitLabel}
-      {submitShortcut ? <KbdShortcut text={submitShortcut} /> : null}
+      <Shortcut id="dialog.save" />
     </Button>
   </div>
 );

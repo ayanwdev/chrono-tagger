@@ -23,9 +23,12 @@ import {
   useState,
   type KeyboardEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { useAuth } from "@/components/auth-provider";
-import KbdShortcut, { useShortcuts } from "@/components/shortcut";
+import { KeybindScope } from "@/components/keybinds/scope";
+import { useKeybind } from "@/components/keybinds/use-keybind";
+import Shortcut from "@/components/shortcut";
 import {
   EmptyText,
   ErrorBanner,
@@ -48,10 +51,24 @@ export type PanelProps = {
 };
 
 const TABS = [
-  { key: "tags", label: "TAGS", shortcut: "1" },
-  { key: "books", label: "BOOKS", shortcut: "2" },
-  { key: "projects", label: "PROJECTS", shortcut: "3" },
+  { key: "tags", label: "TAGS", keybind: "panel.tab-tags" },
+  { key: "books", label: "BOOKS", keybind: "panel.tab-books" },
+  { key: "projects", label: "PROJECTS", keybind: "panel.tab-projects" },
 ] as const;
+
+type PanelKeybindsProps = {
+  selectTab: (index: number) => void;
+  searchInputRef: RefObject<HTMLInputElement | null>;
+};
+
+const PanelKeybinds = ({ selectTab, searchInputRef }: PanelKeybindsProps) => {
+  useKeybind("panel.tab-tags", () => selectTab(0));
+  useKeybind("panel.tab-books", () => selectTab(1));
+  useKeybind("panel.tab-projects", () => selectTab(2));
+  useKeybind("panel.search", () => searchInputRef.current?.focus());
+
+  return null;
+};
 
 type PanelListProps<T> = {
   items: T[];
@@ -190,16 +207,6 @@ export function Panel({ open, onClose, value, onChange }: PanelProps) {
       window.clearTimeout(timer);
     };
   }, [open, selectedIndex]);
-
-  useShortcuts(
-    {
-      "1": () => selectTab(0),
-      "2": () => selectTab(1),
-      "3": () => selectTab(2),
-      "/": () => searchInputRef.current?.focus(),
-    },
-    { enabled: open },
-  );
 
   const categoryById = useMemo(
     () =>
@@ -386,183 +393,189 @@ export function Panel({ open, onClose, value, onChange }: PanelProps) {
               leaveTo="opacity-0 scale-95"
             >
               <DialogPanel className="flex h-[min(36rem,85dvh)] w-full max-w-xl flex-col border border-foreground/30 bg-background text-foreground">
-                <DialogTitle className="sr-only">Add to timer</DialogTitle>
+                <KeybindScope name="dialog">
+                  <PanelKeybinds
+                    selectTab={selectTab}
+                    searchInputRef={searchInputRef}
+                  />
+                  <DialogTitle className="sr-only">Add to timer</DialogTitle>
 
-                <p aria-live="polite" className="sr-only">
-                  {activeAtLimit ? "LIMIT REACHED" : ""}
-                </p>
+                  <p aria-live="polite" className="sr-only">
+                    {activeAtLimit ? "LIMIT REACHED" : ""}
+                  </p>
 
-                <TabGroup
-                  selectedIndex={selectedIndex}
-                  onChange={selectTab}
-                  className="flex min-h-0 flex-1 flex-col"
-                >
-                  <div className="flex flex-wrap items-stretch border-b border-foreground/20 md:h-[35px] md:flex-nowrap">
-                    <TabList className="flex h-[35px] w-full md:h-auto md:min-w-0 md:flex-1">
-                      {TABS.map((tab, index) => (
-                        <Tab
-                          key={tab.key}
-                          ref={(node) => {
-                            tabRefs.current[index] = node;
-                          }}
-                          className={({ selected }) =>
-                            cn(
-                              "flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 px-2 text-xs whitespace-nowrap uppercase",
-                              selected
-                                ? "bg-foreground text-background"
-                                : "text-foreground hover:bg-foreground/10",
-                              focusRing,
-                            )
-                          }
-                        >
-                          {tab.label}
-                          <KbdShortcut text={tab.shortcut} />
-                        </Tab>
-                      ))}
-                    </TabList>
+                  <TabGroup
+                    selectedIndex={selectedIndex}
+                    onChange={selectTab}
+                    className="flex min-h-0 flex-1 flex-col"
+                  >
+                    <div className="flex flex-wrap items-stretch border-b border-foreground/20 md:h-[35px] md:flex-nowrap">
+                      <TabList className="flex h-[35px] w-full md:h-auto md:min-w-0 md:flex-1">
+                        {TABS.map((tab, index) => (
+                          <Tab
+                            key={tab.key}
+                            ref={(node) => {
+                              tabRefs.current[index] = node;
+                            }}
+                            className={({ selected }) =>
+                              cn(
+                                "flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 px-2 text-xs whitespace-nowrap uppercase",
+                                selected
+                                  ? "bg-foreground text-background"
+                                  : "text-foreground hover:bg-foreground/10",
+                                focusRing,
+                              )
+                            }
+                          >
+                            {tab.label}
+                            <Shortcut id={tab.keybind} />
+                          </Tab>
+                        ))}
+                      </TabList>
 
-                    <div className="relative w-full border-t border-foreground/20 md:w-56 md:border-t-0 md:border-l">
-                      <input
-                        ref={searchInputRef}
-                        type="text"
-                        value={search}
-                        onChange={(event) => setSearch(event.target.value)}
-                        onKeyDown={handleSearchKeyDown}
-                        placeholder="SEARCH"
-                        aria-label="Search"
-                        className="h-full min-h-11 w-full bg-transparent px-2 pr-10 text-base placeholder:text-foreground/40 focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-foreground md:min-h-0"
-                      />
-                      <span className="pointer-events-none absolute top-1/2 right-1 -translate-y-1/2">
-                        <KbdShortcut text="/" />
-                      </span>
+                      <div className="relative w-full border-t border-foreground/20 md:w-56 md:border-t-0 md:border-l">
+                        <input
+                          ref={searchInputRef}
+                          type="text"
+                          value={search}
+                          onChange={(event) => setSearch(event.target.value)}
+                          onKeyDown={handleSearchKeyDown}
+                          placeholder="SEARCH"
+                          aria-label="Search"
+                          className="h-full min-h-11 w-full bg-transparent px-2 pr-10 text-base placeholder:text-foreground/40 focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-foreground md:min-h-0"
+                        />
+                        <span className="pointer-events-none absolute top-1/2 right-1 -translate-y-1/2">
+                          <Shortcut id="panel.search" />
+                        </span>
+                      </div>
                     </div>
-                  </div>
 
-                  <TabPanels className="flex min-h-0 flex-1 flex-col">
-                    <TabPanel className="flex min-h-0 flex-1 flex-col focus:outline-none">
-                      <div className="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto">
-                        <PanelList
-                          items={orderedTags}
-                          total={data.tags?.length ?? 0}
-                          loading={data.loading || data.tags === null}
-                          error={data.errors.tags ?? null}
-                          query={search.trim()}
-                          emptyMessage="NO TAGS YET."
-                          onRetry={data.reload}
-                          getKey={(tag) => tag.id}
-                          renderItem={(tag) => {
-                            const category = tag.categoryId
-                              ? categoryById.get(tag.categoryId)
-                              : undefined;
-                            const selected = value.tagIds.includes(tag.id);
+                    <TabPanels className="flex min-h-0 flex-1 flex-col">
+                      <TabPanel className="flex min-h-0 flex-1 flex-col focus:outline-none">
+                        <div className="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto">
+                          <PanelList
+                            items={orderedTags}
+                            total={data.tags?.length ?? 0}
+                            loading={data.loading || data.tags === null}
+                            error={data.errors.tags ?? null}
+                            query={search.trim()}
+                            emptyMessage="NO TAGS YET."
+                            onRetry={data.reload}
+                            getKey={(tag) => tag.id}
+                            renderItem={(tag) => {
+                              const category = tag.categoryId
+                                ? categoryById.get(tag.categoryId)
+                                : undefined;
+                              const selected = value.tagIds.includes(tag.id);
 
-                            return (
-                              <PanelRow
-                                name={tag.name}
-                                secondary={
-                                  category ? `[${category.name}]` : undefined
-                                }
-                                color={tag.color}
-                                lastUsedAt={tag.lastUsedAt}
-                                timezone={timezone}
-                                selected={selected}
-                                disabled={tagsAtLimit && !selected}
-                                onToggle={() =>
-                                  toggleId(
-                                    "tagIds",
-                                    tag.id,
-                                    PANEL_LIMITS.tags,
-                                    tagIdSet,
-                                  )
-                                }
-                              />
-                            );
-                          }}
-                        />
-                      </div>
-                    </TabPanel>
+                              return (
+                                <PanelRow
+                                  name={tag.name}
+                                  secondary={
+                                    category ? `[${category.name}]` : undefined
+                                  }
+                                  color={tag.color}
+                                  lastUsedAt={tag.lastUsedAt}
+                                  timezone={timezone}
+                                  selected={selected}
+                                  disabled={tagsAtLimit && !selected}
+                                  onToggle={() =>
+                                    toggleId(
+                                      "tagIds",
+                                      tag.id,
+                                      PANEL_LIMITS.tags,
+                                      tagIdSet,
+                                    )
+                                  }
+                                />
+                              );
+                            }}
+                          />
+                        </div>
+                      </TabPanel>
 
-                    <TabPanel className="flex min-h-0 flex-1 flex-col focus:outline-none">
-                      <div className="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto">
-                        <PanelList
-                          items={orderedBooks}
-                          total={data.books?.length ?? 0}
-                          loading={data.loading || data.books === null}
-                          error={data.errors.books ?? null}
-                          query={search.trim()}
-                          emptyMessage="NO BOOKS YET."
-                          onRetry={data.reload}
-                          getKey={(book) => book.id}
-                          renderItem={(book) => {
-                            const selected = value.bookIds.includes(book.id);
-                            const authors = book.authors.join(", ");
+                      <TabPanel className="flex min-h-0 flex-1 flex-col focus:outline-none">
+                        <div className="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto">
+                          <PanelList
+                            items={orderedBooks}
+                            total={data.books?.length ?? 0}
+                            loading={data.loading || data.books === null}
+                            error={data.errors.books ?? null}
+                            query={search.trim()}
+                            emptyMessage="NO BOOKS YET."
+                            onRetry={data.reload}
+                            getKey={(book) => book.id}
+                            renderItem={(book) => {
+                              const selected = value.bookIds.includes(book.id);
+                              const authors = book.authors.join(", ");
 
-                            return (
-                              <PanelRow
-                                name={book.name}
-                                secondary={authors || undefined}
-                                color={book.color}
-                                lastUsedAt={book.lastUsedAt}
-                                timezone={timezone}
-                                selected={selected}
-                                disabled={booksAtLimit && !selected}
-                                onToggle={() =>
-                                  toggleId(
-                                    "bookIds",
-                                    book.id,
-                                    PANEL_LIMITS.books,
-                                    bookIdSet,
-                                  )
-                                }
-                              />
-                            );
-                          }}
-                        />
-                      </div>
-                    </TabPanel>
+                              return (
+                                <PanelRow
+                                  name={book.name}
+                                  secondary={authors || undefined}
+                                  color={book.color}
+                                  lastUsedAt={book.lastUsedAt}
+                                  timezone={timezone}
+                                  selected={selected}
+                                  disabled={booksAtLimit && !selected}
+                                  onToggle={() =>
+                                    toggleId(
+                                      "bookIds",
+                                      book.id,
+                                      PANEL_LIMITS.books,
+                                      bookIdSet,
+                                    )
+                                  }
+                                />
+                              );
+                            }}
+                          />
+                        </div>
+                      </TabPanel>
 
-                    <TabPanel className="flex min-h-0 flex-1 flex-col focus:outline-none">
-                      <div className="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto">
-                        <PanelList
-                          items={orderedProjects}
-                          total={data.projects?.length ?? 0}
-                          loading={projectsLoading}
-                          error={projectsError}
-                          query={search.trim()}
-                          emptyMessage="NO ACTIVE PROJECTS."
-                          onRetry={
-                            timezone === null ? reloadProfile : data.reload
-                          }
-                          getKey={(project) => project.id}
-                          renderItem={(project) => {
-                            const selected = value.projectIds.includes(
-                              project.id,
-                            );
+                      <TabPanel className="flex min-h-0 flex-1 flex-col focus:outline-none">
+                        <div className="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto">
+                          <PanelList
+                            items={orderedProjects}
+                            total={data.projects?.length ?? 0}
+                            loading={projectsLoading}
+                            error={projectsError}
+                            query={search.trim()}
+                            emptyMessage="NO ACTIVE PROJECTS."
+                            onRetry={
+                              timezone === null ? reloadProfile : data.reload
+                            }
+                            getKey={(project) => project.id}
+                            renderItem={(project) => {
+                              const selected = value.projectIds.includes(
+                                project.id,
+                              );
 
-                            return (
-                              <PanelRow
-                                name={project.name}
-                                color={project.color}
-                                lastUsedAt={project.lastUsedAt}
-                                timezone={timezone}
-                                selected={selected}
-                                disabled={projectsAtLimit && !selected}
-                                onToggle={() =>
-                                  toggleId(
-                                    "projectIds",
-                                    project.id,
-                                    PANEL_LIMITS.projects,
-                                    projectIdSet,
-                                  )
-                                }
-                              />
-                            );
-                          }}
-                        />
-                      </div>
-                    </TabPanel>
-                  </TabPanels>
-                </TabGroup>
+                              return (
+                                <PanelRow
+                                  name={project.name}
+                                  color={project.color}
+                                  lastUsedAt={project.lastUsedAt}
+                                  timezone={timezone}
+                                  selected={selected}
+                                  disabled={projectsAtLimit && !selected}
+                                  onToggle={() =>
+                                    toggleId(
+                                      "projectIds",
+                                      project.id,
+                                      PANEL_LIMITS.projects,
+                                      projectIdSet,
+                                    )
+                                  }
+                                />
+                              );
+                            }}
+                          />
+                        </div>
+                      </TabPanel>
+                    </TabPanels>
+                  </TabGroup>
+                </KeybindScope>
               </DialogPanel>
             </TransitionChild>
           </div>

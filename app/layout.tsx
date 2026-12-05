@@ -6,6 +6,8 @@ import { AuthGuard } from "@/components/auth-guard";
 import { AuthProvider } from "@/components/auth-provider";
 import DailyGoal from "@/components/daily-goal/container";
 import { GoalProgressProvider } from "@/components/daily-goal/goal-progress-provider";
+import { KeybindProvider } from "@/components/keybinds/provider";
+import { ThemeHotkey } from "@/components/keybinds/theme-hotkey";
 import NavBar from "@/components/nav/bar";
 import { TimerProvider } from "@/components/timer-provider";
 import { TimerTitle } from "@/components/timer-title";
@@ -32,16 +34,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <ThemeProvider>
           <AuthProvider>
-            <TimerProvider>
-              <GoalProgressProvider>
-                <NavBar />
-                {children}
-                <AuthGuard>
-                  <DailyGoal />
-                </AuthGuard>
-                <TimerTitle />
-              </GoalProgressProvider>
-            </TimerProvider>
+            <KeybindProvider>
+              <ThemeHotkey />
+              <TimerProvider>
+                <GoalProgressProvider>
+                  <NavBar />
+                  {children}
+                  <AuthGuard>
+                    <DailyGoal />
+                  </AuthGuard>
+                  <TimerTitle />
+                </GoalProgressProvider>
+              </TimerProvider>
+            </KeybindProvider>
           </AuthProvider>
         </ThemeProvider>
       </body>

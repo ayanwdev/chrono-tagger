@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import Down from "@/components/icons/down";
 import { logout } from "@/lib/auth";
 import Dropdown from "../dropdown";
-import KbdShortcut from "../shortcut";
+import Shortcut from "../shortcut";
 import ThemeSwitcher from "../theme-switcher";
 import NavLink from "./link";
 import { AuthGuard } from "../auth-guard";
@@ -61,7 +61,7 @@ const NavBar = () => {
         </AuthGuard>
       </section>
       <section className="flex items-center">
-        <KbdShortcut text="d" />
+        <Shortcut id="global.theme-toggle" />
         <ThemeSwitcher />
         <div className="mx-1 hidden h-6 w-px bg-zinc-500 md:flex"></div>
         <AuthGuard fallback={<NavLink href="/auth" text="auth" />}>

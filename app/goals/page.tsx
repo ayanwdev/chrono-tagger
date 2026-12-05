@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { ContentHeader } from "@/components/content/content-header";
 import { useGoals } from "@/components/daily-goal/goal-progress-provider";
-import { useShortcuts } from "@/components/shortcut";
+import { useKeybind } from "@/components/keybinds/use-keybind";
 import { useDebouncedValue } from "@/components/use-debounced-value";
 import type { GoalPeriod } from "@/lib/goal-utils";
 import { useItemLookups } from "@/lib/hooks/use-item-lookups";
@@ -163,7 +163,7 @@ export default function Goals() {
     setAnnouncement("Goal deleted.");
   }, [manager, deletingGoal]);
 
-  useShortcuts({ n: openNewGoal }, { enabled: !dialogOpen });
+  useKeybind("content.new", openNewGoal, { enabled: !dialogOpen });
 
   if (!uid) {
     return (

@@ -10,7 +10,9 @@ import {
 } from "@headlessui/react";
 import { cn } from "cn";
 import { Fragment, type ReactNode } from "react";
-import KbdShortcut from "@/components/shortcut";
+import { KeybindScope } from "@/components/keybinds/scope";
+import Shortcut from "@/components/shortcut";
+import type { KeybindId } from "@/lib/keybinds/registry";
 
 export const focusRing =
   "focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-foreground";
@@ -92,7 +94,8 @@ type ModalProps = {
   children: ReactNode;
   className?: string;
   closeLabel?: string;
-  closeShortcut?: string;
+  /** Pass `null` when the label already says ESC, to avoid a duplicate hint. */
+  closeKeybind?: KeybindId | null;
 };
 
 export const Modal = ({
@@ -101,8 +104,8 @@ export const Modal = ({
   onClose,
   children,
   className,
-  closeLabel,
-  closeShortcut,
+  closeLabel = "CLOSE",
+  closeKeybind = "dialog.close",
 }: ModalProps) => {
   return (
     <Transition show={open} as={Fragment}>
@@ -135,23 +138,23 @@ export const Modal = ({
                   className,
                 )}
               >
-                <div className="mb-4 flex items-center justify-between gap-4">
-                  <DialogTitle className="text-sm uppercase">
-                    {title}
-                  </DialogTitle>
-                  <Button
-                    type="button"
-                    onClick={onClose}
-                    className={quietButtonClassName}
-                    aria-label="Close dialog"
-                  >
-                    {closeLabel ?? "esc"}
-                    {closeShortcut ? (
-                      <KbdShortcut text={closeShortcut} />
-                    ) : null}
-                  </Button>
-                </div>
-                {children}
+                <KeybindScope name="dialog">
+                  <div className="mb-4 flex items-center justify-between gap-4">
+                    <DialogTitle className="text-sm uppercase">
+                      {title}
+                    </DialogTitle>
+                    <Button
+                      type="button"
+                      onClick={onClose}
+                      className={quietButtonClassName}
+                      aria-label="Close dialog"
+                    >
+                      {closeLabel}
+                      {closeKeybind ? <Shortcut id={closeKeybind} /> : null}
+                    </Button>
+                  </div>
+                  {children}
+                </KeybindScope>
               </DialogPanel>
             </TransitionChild>
           </div>

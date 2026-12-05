@@ -3,10 +3,12 @@
 import { cn } from "cn";
 import Down from "@/components/icons/down";
 import Dropdown from "@/components/dropdown";
+import type { KeybindId } from "@/lib/keybinds/registry";
 
 export type ContentSelectOption = {
   value: string;
   label: string;
+  keybind?: KeybindId;
 };
 
 export type ContentSelectProps = {
@@ -52,6 +54,7 @@ export const ContentSelect = ({
       buttons={options.map((option) => ({
         text: option.label,
         selected: option.value === value,
+        keybind: option.keybind,
         onClick: () => onChange(option.value),
       }))}
     />

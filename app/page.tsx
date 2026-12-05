@@ -2,6 +2,7 @@
 
 import { cn } from "cn";
 import { useEffect, useRef, useState } from "react";
+import { useKeybind } from "@/components/keybinds/use-keybind";
 import {
   Modal,
   dialogButtonClassName,
@@ -99,6 +100,14 @@ export default function Home() {
     void reset();
   };
 
+  useKeybind("timer.add", () => setPanelOpen(true));
+  useKeybind("timer.toggle", handleToggle, {
+    enabled: !busy && status !== "loading",
+  });
+  useKeybind("timer.reset", requestReset, {
+    enabled: !busy && status !== "loading" && status !== "idle",
+  });
+
   const startText =
     status === "running" ? "pause" : status === "paused" ? "resume" : "start";
 
@@ -154,7 +163,7 @@ export default function Home() {
           <div ref={addContainerRef}>
             <CtrlButton
               text="add"
-              shortcut="ctrl+a"
+              keybind="timer.add"
               action={() => setPanelOpen(true)}
             />
           </div>
@@ -175,10 +184,16 @@ export default function Home() {
       <div className="flex gap-2">
         <CtrlButton
           text={startText}
-          shortcut="ctrl+spc"
+          keybind="timer.toggle"
           action={handleToggle}
+          disabled={busy || status === "loading"}
         />
-        <CtrlButton text="reset" shortcut="ctrl+s" action={requestReset} />
+        <CtrlButton
+          text="reset"
+          keybind="timer.reset"
+          action={requestReset}
+          disabled={busy || status === "loading" || status === "idle"}
+        />
       </div>
 
       <div
@@ -209,6 +224,7 @@ export default function Home() {
             setResetOpen(false);
           }
         }}
+        closeLabel="CLOSE"
       >
         <div className="flex flex-col gap-4">
           <p className="text-sm text-foreground/60 uppercase">
