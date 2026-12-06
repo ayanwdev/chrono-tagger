@@ -22,7 +22,10 @@ import {
   type WriteBatch,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { diffDayContributions, dayContribution } from "@/lib/day-utils";
+import { zonedDayKey } from "@/lib/goal-utils";
 import { isId, newId } from "@/lib/id";
+import { STREAK_DEFAULTS } from "@/lib/streak-utils";
 import {
   MAX_NOTE_LENGTH,
   MAX_PAUSES,
@@ -47,6 +50,9 @@ export type Session = {
   pausedSec: number;
   durationSec: number;
   counted: boolean;
+  // Local calendar day of `startedAt` in the timezone at write time. Stored so
+  // a timezone change never reassigns an old session.
+  day: string;
   tagIds: string[];
   categoryIds: string[];
   bookIds: string[];
@@ -218,16 +224,22 @@ function toPauses(value: unknown): Pause[] {
   return pauses;
 }
 
-function toSession(snapshot: DocumentSnapshot): Session {
+function toSession(snapshot: DocumentSnapshot, timezone: string): Session {
   const data = snapshot.data() ?? {};
+  const startedAt = toDate(data.startedAt);
   const session: Session = {
     id: snapshot.id,
-    startedAt: toDate(data.startedAt),
+    startedAt,
     endedAt: toDate(data.endedAt),
     pauses: toPauses(data.pauses),
     pausedSec: typeof data.pausedSec === "number" ? data.pausedSec : 0,
     durationSec: typeof data.durationSec === "number" ? data.durationSec : 0,
     counted: data.counted === true,
+    // Legacy docs may predate the field; derive it from the stored instant.
+    day:
+      typeof data.day === "string"
+        ? data.day
+        : zonedDayKey(startedAt, timezone),
     tagIds: toStringArray(data.tagIds),
     categoryIds: toStringArray(data.categoryIds),
     bookIds: toStringArray(data.bookIds),
@@ -366,23 +378,104 @@ function tagSnapshotData(data: DocumentData): {
   };
 }
 
-export function createSessionManager(uid: string): SessionManager {
+function isValidTimezone(timezone: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-CA", { timeZone: timezone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function createSessionManager(
+  uid: string,
+  timezone: string,
+): SessionManager {
   const ownerId = typeof uid === "string" ? uid.trim() : "";
 
   if (!ownerId) {
     throw new SessionError("validation", "User id is required.");
   }
 
+  if (typeof timezone !== "string" || !isValidTimezone(timezone)) {
+    throw new SessionError("validation", "Timezone is invalid.");
+  }
+
   const tagsRef = collection(db, "users", ownerId, "tags");
   const booksRef = collection(db, "users", ownerId, "books");
   const projectsRef = collection(db, "users", ownerId, "projects");
   const sessionsRef = collection(db, "users", ownerId, "sessions");
+  const daysRef = collection(db, "users", ownerId, "days");
+  const streakRef = doc(db, "users", ownerId, "state", "streak");
 
   const readDocs = (
     ref: typeof tagsRef,
     ids: string[],
   ): Promise<DocumentSnapshot[]> => {
     return Promise.all(ids.map((id) => getDoc(doc(ref, id))));
+  };
+
+  /** Current `minSec` plus the existing day totals for `keys`. */
+  const readDayContext = async (
+    keys: string[],
+  ): Promise<{
+    minSec: number;
+    totals: Map<string, { totalSec: number; sessionCount: number }>;
+  }> => {
+    const unique = [...new Set(keys)];
+    const [streakSnapshot, daySnapshots] = await Promise.all([
+      getDoc(streakRef),
+      Promise.all(unique.map((key) => getDoc(doc(daysRef, key)))),
+    ]);
+    const rawMin = streakSnapshot.data()?.minSec;
+    const minSec = typeof rawMin === "number" ? rawMin : STREAK_DEFAULTS.minSec;
+    const totals = new Map<
+      string,
+      { totalSec: number; sessionCount: number }
+    >();
+
+    unique.forEach((key, index) => {
+      const data = daySnapshots[index]?.data();
+      totals.set(key, {
+        totalSec: typeof data?.totalSec === "number" ? data.totalSec : 0,
+        sessionCount:
+          typeof data?.sessionCount === "number" ? data.sessionCount : 0,
+      });
+    });
+
+    return { minSec, totals };
+  };
+
+  /**
+   * Apply per-day deltas to a batch as absolute values. Never deletes a day
+   * doc, and clamps at zero so a drifted counter can never fail the rules.
+   *
+   * Known limitation: two devices writing the same day at the same instant can
+   * race, because this is not a transaction. `rebuildDays` repairs it.
+   */
+  const applyDayDeltas = (
+    batch: WriteBatch,
+    deltas: Map<string, { sec: number; count: number }>,
+    context: {
+      minSec: number;
+      totals: Map<string, { totalSec: number; sessionCount: number }>;
+    },
+  ): void => {
+    for (const [key, delta] of deltas) {
+      if (delta.sec === 0 && delta.count === 0) continue;
+
+      const current = context.totals.get(key) ?? {
+        totalSec: 0,
+        sessionCount: 0,
+      };
+
+      batch.set(doc(daysRef, key), {
+        totalSec: Math.max(0, current.totalSec + delta.sec),
+        sessionCount: Math.max(0, current.sessionCount + delta.count),
+        requiredSec: context.minSec,
+        modifiedAt: serverTimestamp(),
+      });
+    }
   };
 
   const prepareSessionCreate = async (
@@ -477,6 +570,8 @@ export function createSessionManager(uid: string): SessionManager {
     const sessionRef = doc(sessionsRef, id);
     const counted = isCounted(computed.durationSec);
     const clientNow = new Date();
+    const day = zonedDayKey(startedAt, timezone);
+    const dayContext = await readDayContext(counted ? [day] : []);
 
     const session: Session = {
       id,
@@ -486,6 +581,7 @@ export function createSessionManager(uid: string): SessionManager {
       pausedSec: computed.pausedSec,
       durationSec: computed.durationSec,
       counted,
+      day,
       tagIds: selection.tagIds,
       categoryIds,
       bookIds: selection.bookIds,
@@ -511,6 +607,7 @@ export function createSessionManager(uid: string): SessionManager {
         pausedSec: computed.pausedSec,
         durationSec: computed.durationSec,
         counted,
+        day,
         tagIds: selection.tagIds,
         categoryIds,
         bookIds: selection.bookIds,
@@ -529,6 +626,14 @@ export function createSessionManager(uid: string): SessionManager {
       }
 
       batch.set(sessionRef, write);
+
+      if (counted) {
+        applyDayDeltas(
+          batch,
+          new Map([[day, { sec: computed.durationSec, count: 1 }]]),
+          dayContext,
+        );
+      }
 
       for (const snapshot of tagSnapshots) {
         if (
@@ -596,7 +701,7 @@ export function createSessionManager(uid: string): SessionManager {
       if (!snapshot.exists()) return null;
       if (!opts?.includeDeleted && isDeleted(snapshot.data()!)) return null;
 
-      return toSession(snapshot);
+      return toSession(snapshot, timezone);
     } catch (err) {
       throw mapFirebaseError(err);
     }
@@ -614,7 +719,7 @@ export function createSessionManager(uid: string): SessionManager {
         throw new SessionError("not-found", "Session not found.");
       }
 
-      const existing = toSession(snapshot);
+      const existing = toSession(snapshot, timezone);
       const timesProvided =
         patch.startedAt !== undefined ||
         patch.endedAt !== undefined ||
@@ -753,6 +858,22 @@ export function createSessionManager(uid: string): SessionManager {
       const projectById = new Map(
         projectReadIds.map((item, index) => [item, projectSnapshots[index]]),
       );
+
+      // `day` is recomputed only when the start moves; otherwise the stored
+      // day is authoritative so a timezone change cannot reassign it.
+      const nextDay =
+        nextStartedAt.getTime() === existing.startedAt.getTime()
+          ? existing.day
+          : zonedDayKey(nextStartedAt, timezone);
+      const dayDeltas = diffDayContributions(
+        dayContribution(existing),
+        dayContribution({
+          day: nextDay,
+          counted: nextCounted,
+          durationSec: nextDurationSec,
+        }),
+      );
+      const dayContext = await readDayContext([...dayDeltas.keys()]);
 
       for (const item of newTagIds) {
         const snap = tagById.get(item);
@@ -902,6 +1023,7 @@ export function createSessionManager(uid: string): SessionManager {
         pausedSec: nextPausedSec,
         durationSec: nextDurationSec,
         counted: nextCounted,
+        day: nextDay,
         tagIds: nextTagIds,
         categoryIds: nextCategoryIds,
         bookIds: nextBookIds,
@@ -912,6 +1034,8 @@ export function createSessionManager(uid: string): SessionManager {
         modifiedAt: serverTimestamp(),
       });
       wroteSomething = true;
+
+      applyDayDeltas(batch, dayDeltas, dayContext);
 
       if (!wroteSomething) {
         return existing;
@@ -927,6 +1051,7 @@ export function createSessionManager(uid: string): SessionManager {
         pausedSec: nextPausedSec,
         durationSec: nextDurationSec,
         counted: nextCounted,
+        day: nextDay,
         tagIds: nextTagIds,
         categoryIds: nextCategoryIds,
         bookIds: nextBookIds,
@@ -988,7 +1113,7 @@ export function createSessionManager(uid: string): SessionManager {
         throw new SessionError("not-found", "Session not found.");
       }
 
-      const existing = toSession(snapshot);
+      const existing = toSession(snapshot, timezone);
 
       if (existing.deletedAt !== null) {
         throw new SessionError(
@@ -997,17 +1122,22 @@ export function createSessionManager(uid: string): SessionManager {
         );
       }
 
-      const projectBatch = await applyProjectContribution(
-        existing.projectIds,
-        existing,
-        -1,
-      );
+      const contribution = dayContribution(existing);
+      const dayDeltas = diffDayContributions(contribution, undefined);
+      const [projectBatch, dayContext] = await Promise.all([
+        applyProjectContribution(existing.projectIds, existing, -1),
+        readDayContext([...dayDeltas.keys()]),
+      ]);
       const batch = projectBatch ?? writeBatch(db);
 
       batch.update(sessionRef, {
+        // Rewritten so a legacy doc without `day` still satisfies the update
+        // rules, which require the field on the merged document.
+        day: existing.day,
         deletedAt: serverTimestamp(),
         modifiedAt: serverTimestamp(),
       });
+      applyDayDeltas(batch, dayDeltas, dayContext);
 
       await batch.commit();
     } catch (err) {
@@ -1024,23 +1154,26 @@ export function createSessionManager(uid: string): SessionManager {
         throw new SessionError("not-found", "Session not found.");
       }
 
-      const existing = toSession(snapshot);
+      const existing = toSession(snapshot, timezone);
 
       if (existing.deletedAt === null) {
         throw new SessionError("not-deleted", "Session is not deleted.");
       }
 
-      const projectBatch = await applyProjectContribution(
-        existing.projectIds,
-        existing,
-        1,
-      );
+      const contribution = dayContribution(existing);
+      const dayDeltas = diffDayContributions(undefined, contribution);
+      const [projectBatch, dayContext] = await Promise.all([
+        applyProjectContribution(existing.projectIds, existing, 1),
+        readDayContext([...dayDeltas.keys()]),
+      ]);
       const batch = projectBatch ?? writeBatch(db);
 
       batch.update(sessionRef, {
+        day: existing.day,
         deletedAt: null,
         modifiedAt: serverTimestamp(),
       });
+      applyDayDeltas(batch, dayDeltas, dayContext);
 
       await batch.commit();
 
@@ -1115,7 +1248,7 @@ export function createSessionManager(uid: string): SessionManager {
       constraints.push(limit(limitCount));
 
       const snapshot = await getDocs(query(sessionsRef, ...constraints));
-      const sessions = snapshot.docs.map(toSession);
+      const sessions = snapshot.docs.map((doc) => toSession(doc, timezone));
       const nextCursor =
         snapshot.docs.length < limitCount
           ? null
@@ -1202,7 +1335,7 @@ export function createSessionManager(uid: string): SessionManager {
     return onSnapshot(
       query(sessionsRef, ...constraints),
       (snapshot) => {
-        onChange(snapshot.docs.map(toSession));
+        onChange(snapshot.docs.map((doc) => toSession(doc, timezone)));
       },
       (err) => {
         onError(mapFirebaseError(err));
@@ -1226,9 +1359,11 @@ export function createSessionManager(uid: string): SessionManager {
 /**
  * Known limitations:
  * - `lastUsedAt` is never rolled back when a session is edited or deleted.
- * - `spentSec` on projects is a client-maintained cache, not a source of truth.
+ * - `spentSec` on projects and `days/{key}` totals are client-maintained
+ *   caches, not sources of truth. `rebuildDays` repairs the day totals.
  * - Two devices writing at the same instant can race; batches are not
  *   transactions and the last write wins.
  * - Firestore rules cannot verify `pausedSec` against the pause array, so the
- *   pause math is client-trusted.
+ *   pause math is client-trusted. They cannot verify `day` against the
+ *   timezone either, so the client is trusted to derive it from `startedAt`.
  */

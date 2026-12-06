@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import {
   addDaysToKey,
   autoGoalLabel,
-  computeStreak,
-  dailyTotals,
   goalProgress,
   periodRange,
   sessionMatchesGoal,
@@ -256,99 +254,6 @@ describe("goalProgress", () => {
     );
 
     expect(progress.percent).toBe(250);
-  });
-});
-
-describe("dailyTotals", () => {
-  test("sums counted sessions by local day", () => {
-    const totals = dailyTotals(
-      [
-        session("2026-03-10T18:30:00Z", 60),
-        session("2026-03-11T17:59:00Z", 90),
-        session("2026-03-11T18:00:00Z", 120),
-        session("2026-03-11T12:00:00Z", 300, { counted: false }),
-      ],
-      "Asia/Dhaka",
-    );
-
-    expect(totals.get("2026-03-11")).toBe(150);
-    expect(totals.get("2026-03-12")).toBe(120);
-    expect(totals.get("2026-03-10")).toBeUndefined();
-  });
-});
-
-describe("computeStreak", () => {
-  const todayKey = "2026-03-11";
-
-  test("today's partial progress does not break the streak", () => {
-    const totals = new Map([
-      ["2026-03-10", 100],
-      ["2026-03-09", 100],
-      ["2026-03-08", 50],
-    ]);
-
-    expect(
-      computeStreak({
-        totals,
-        todaySpentSec: 0,
-        targetSec: 100,
-        todayKey,
-      }),
-    ).toEqual({ streak: 2, capped: false, todayMet: false });
-
-    expect(
-      computeStreak({
-        totals,
-        todaySpentSec: 100,
-        targetSec: 100,
-        todayKey,
-      }),
-    ).toEqual({ streak: 3, capped: false, todayMet: true });
-  });
-
-  test("a gap breaks the streak", () => {
-    const totals = new Map([
-      ["2026-03-10", 0],
-      ["2026-03-09", 100],
-    ]);
-
-    expect(
-      computeStreak({
-        totals,
-        todaySpentSec: 100,
-        targetSec: 100,
-        todayKey,
-      }),
-    ).toEqual({ streak: 1, capped: false, todayMet: true });
-  });
-
-  test("caps the run at the lookback window", () => {
-    const totals = new Map([
-      ["2026-03-10", 100],
-      ["2026-03-09", 100],
-      ["2026-03-08", 100],
-    ]);
-
-    expect(
-      computeStreak({
-        totals,
-        todaySpentSec: 100,
-        targetSec: 100,
-        todayKey,
-        lookbackDays: 3,
-      }),
-    ).toEqual({ streak: 4, capped: true, todayMet: true });
-  });
-
-  test("returns zero for an empty history", () => {
-    expect(
-      computeStreak({
-        totals: new Map(),
-        todaySpentSec: 0,
-        targetSec: 100,
-        todayKey,
-      }),
-    ).toEqual({ streak: 0, capped: false, todayMet: false });
   });
 });
 

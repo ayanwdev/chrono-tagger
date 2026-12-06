@@ -153,8 +153,8 @@ function StatsTabs({ uid, timezone }: { uid: string; timezone: string }) {
 
     // The live subscription drops the row. ConfirmDialog owns the busy state
     // and shows the error banner on failure.
-    await createSessionManager(uid).deleteSession(deleting.id);
-  }, [deleting, uid]);
+    await createSessionManager(uid, timezone).deleteSession(deleting.id);
+  }, [deleting, uid, timezone]);
 
   const isFiltered = search.trim().length > 0 || counted !== "all";
   const noMatchQuery = search.trim()

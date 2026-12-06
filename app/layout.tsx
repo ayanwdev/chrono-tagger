@@ -8,6 +8,7 @@ import DailyGoal from "@/components/daily-goal/container";
 import { GoalProgressProvider } from "@/components/daily-goal/goal-progress-provider";
 import { KeybindProvider } from "@/components/keybinds/provider";
 import { ThemeHotkey } from "@/components/keybinds/theme-hotkey";
+import { StreakProvider } from "@/components/streak-provider";
 import NavBar from "@/components/nav/bar";
 import { TimerProvider } from "@/components/timer-provider";
 import { TimerTitle } from "@/components/timer-title";
@@ -38,12 +39,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <ThemeHotkey />
               <TimerProvider>
                 <GoalProgressProvider>
-                  <NavBar />
-                  {children}
-                  <AuthGuard>
-                    <DailyGoal />
-                  </AuthGuard>
-                  <TimerTitle />
+                  <StreakProvider>
+                    <NavBar />
+                    {children}
+                    <AuthGuard>
+                      <DailyGoal />
+                    </AuthGuard>
+                    <TimerTitle />
+                  </StreakProvider>
                 </GoalProgressProvider>
               </TimerProvider>
             </KeybindProvider>

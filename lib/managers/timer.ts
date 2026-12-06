@@ -242,7 +242,10 @@ export function getElapsedSec(timer: ActiveTimer, nowMs: number): number {
   );
 }
 
-export function createTimerManager(uid: string): TimerManager {
+export function createTimerManager(
+  uid: string,
+  timezone: string,
+): TimerManager {
   const ownerId = typeof uid === "string" ? uid.trim() : "";
 
   if (!ownerId) {
@@ -441,7 +444,7 @@ export function createTimerManager(uid: string): TimerManager {
         return null;
       }
 
-      const sessionManager = createSessionManager(ownerId);
+      const sessionManager = createSessionManager(ownerId, timezone);
       const prepared = await sessionManager.prepareSessionCreate(
         {
           startedAt: timer.startedAt,
@@ -492,6 +495,9 @@ export function createTimerManager(uid: string): TimerManager {
 }
 
 /**
+ * `timezone` is the profile timezone, passed through to the session manager so
+ * a saved session gets its `day` and its day totals.
+ *
  * Security Rules for users/{uid}/state/activeTimer:
  * - owner only; tagIds.size() <= 2, bookIds.size() <= 4,
  *   projectIds.size() <= 2

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { formatClock } from "@/lib/format";
+import { useProfileTimezone } from "@/components/panel-data";
 import {
   TimerError,
   createTimerManager,
@@ -32,18 +33,19 @@ function toTimerError(err: unknown): TimerError {
 export function useTimer() {
   const { user } = useAuth();
   const uid = user?.uid ?? null;
+  const { timezone } = useProfileTimezone(uid, true);
 
   const manager = useMemo(() => {
-    if (!uid) {
+    if (!uid || !timezone) {
       return null;
     }
 
     try {
-      return createTimerManager(uid);
+      return createTimerManager(uid, timezone);
     } catch {
       return null;
     }
-  }, [uid]);
+  }, [uid, timezone]);
 
   const [timer, setTimer] = useState<ActiveTimer | null | undefined>(undefined);
   const [localSelection, setLocalSelection] =

@@ -83,7 +83,7 @@ beforeAll(async () => {
   mock.module("@/lib/firebase", () => ({ db: adminDb }));
 
   const managerModule = await import("@/lib/managers/session");
-  manager = managerModule.createSessionManager(OWNER);
+  manager = managerModule.createSessionManager(OWNER, "UTC");
 });
 
 afterAll(async () => {

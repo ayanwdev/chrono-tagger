@@ -40,6 +40,7 @@ function sessionData(overrides: Record<string, unknown> = {}) {
     pausedSec: 0,
     durationSec: 60,
     counted: true,
+    day: "2026-03-10",
     tagIds: [],
     categoryIds: [],
     bookIds: [],
@@ -131,6 +132,27 @@ describe("sessions", () => {
       setDoc(
         doc(db, "users", OWNER, "sessions", "two-projects"),
         sessionData({ projectIds: [PROJECT_A, PROJECT_B] }),
+      ),
+    );
+  });
+
+  test("denies a session without day", async () => {
+    const db = dbFor(OWNER);
+    const data = sessionData();
+    delete (data as Record<string, unknown>).day;
+
+    await assertFails(
+      setDoc(doc(db, "users", OWNER, "sessions", "no-day"), data),
+    );
+  });
+
+  test("denies a malformed day", async () => {
+    const db = dbFor(OWNER);
+
+    await assertFails(
+      setDoc(
+        doc(db, "users", OWNER, "sessions", "bad-day"),
+        sessionData({ day: "10/03/2026" }),
       ),
     );
   });

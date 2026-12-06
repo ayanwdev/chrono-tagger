@@ -70,7 +70,7 @@ export function useStatsLog({
       return;
     }
 
-    const manager = createSessionManager(uid);
+    const manager = createSessionManager(uid, timezone);
     const from = new Date(rangeWindow.from);
     const to = rangeWindow.to ? new Date(rangeWindow.to) : undefined;
 
@@ -88,7 +88,7 @@ export function useStatsLog({
     return () => {
       unsubscribe();
     };
-  }, [uid, enabled, rangeWindow, windowKey, version]);
+  }, [uid, timezone, enabled, rangeWindow, windowKey, version]);
 
   const sessions = state?.key === windowKey ? state.sessions : null;
 

@@ -14,6 +14,7 @@ import ConfirmDialog from "@/app/tags/_components/ConfirmDialog";
 import { LoadingText } from "@/components/ui";
 import GoalForm from "./_components/GoalForm";
 import { GoalList } from "./_components/GoalList";
+import { StreakPanel } from "./_components/streak-panel";
 import {
   goalLabel,
   goalSearchText,
@@ -189,6 +190,8 @@ export default function Goals() {
 
   return (
     <main className={pageClassName}>
+      <StreakPanel />
+
       <div className="flex flex-col">
         <ContentHeader
           onNew={openNewGoal}

@@ -5,17 +5,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { db } from "@/lib/firebase";
 import {
-  GOAL_LIMITS,
-  addDaysToKey,
-  computeStreak,
-  dailyTotals,
   goalProgress,
   periodRange,
-  startOfZonedDayKey,
-  zonedDayKey,
   type GoalProgress,
   type WeekStart,
 } from "@/lib/goal-utils";
+import { useNow } from "@/lib/hooks/use-now";
 import { createGoalManager, GoalError, type Goal } from "@/lib/managers/goal";
 import {
   createSessionManager,
@@ -28,15 +23,7 @@ export type GoalWithProgress = {
   progress: GoalProgress;
 };
 
-export type PrimaryProgress = GoalWithProgress & {
-  streak: number | null;
-  streakCapped: boolean | null;
-  todayMet: boolean | null;
-};
-
-export type UseGoalProgressOptions = {
-  streak?: boolean;
-};
+export type PrimaryProgress = GoalWithProgress;
 
 export type GoalProgressStatus = "loading" | "ready" | "error";
 
@@ -63,11 +50,6 @@ type SessionState = {
   sessions: Session[];
 };
 
-type StreakState = {
-  dayKey: string;
-  totals: Map<string, number>;
-};
-
 const WEEK_STARTS: WeekStart[] = [
   "mon",
   "tue",
@@ -78,7 +60,6 @@ const WEEK_STARTS: WeekStart[] = [
   "sun",
 ];
 
-const EMPTY_TOTALS = new Map<string, number>();
 const EMPTY_SESSIONS: Session[] = [];
 
 function isValidTimezone(timezone: string): boolean {
@@ -96,9 +77,7 @@ function isWeekStart(value: unknown): value is WeekStart {
 
 // The GoalProgressProvider owns the single instance of this hook; do not call
 // it once per page.
-export function useGoalProgress({
-  streak = false,
-}: UseGoalProgressOptions = {}) {
+export function useGoalProgress() {
   const { user } = useAuth();
   const uid = user?.uid ?? null;
 
@@ -106,19 +85,13 @@ export function useGoalProgress({
     () => (uid ? createGoalManager(uid) : null),
     [uid],
   );
-  const sessionManager = useMemo(
-    () => (uid ? createSessionManager(uid) : null),
-    [uid],
-  );
 
   const [profileState, setProfileState] = useState<ProfileState | null>(null);
   const [goalsState, setGoalsState] = useState<GoalsState | null>(null);
   const [sessionState, setSessionState] = useState<SessionState | null>(null);
-  const [streakState, setStreakState] = useState<StreakState | null>(null);
   const [listenerError, setListenerError] = useState<GoalProgressError | null>(
     null,
   );
-  const [now, setNow] = useState(() => new Date(0));
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -201,7 +174,13 @@ export function useGoalProgress({
   const goals = goalsState?.uid === uid ? goalsState.goals : null;
   const timezone = profile?.timezone ?? null;
   const weekStart = profile?.weekStart ?? null;
-  const dayKey = timezone === null ? null : zonedDayKey(now, timezone);
+
+  const sessionManager = useMemo(
+    () => (uid && timezone ? createSessionManager(uid, timezone) : null),
+    [uid, timezone],
+  );
+
+  const now = useNow(timezone);
 
   const goalsKey = useMemo(
     () => (goals ?? []).map((goal) => `${goal.id}:${goal.period}`).join("|"),
@@ -268,109 +247,11 @@ export function useGoalProgress({
       ? goals !== null && goals.length === 0
       : liveSessions !== null;
 
-  const primaryExists =
-    goals?.some((goal) => goal.period === "primary") ?? false;
-
-  useEffect(() => {
-    if (!streak) {
-      return;
-    }
-
-    if (!sessionManager || timezone === null || dayKey === null) {
-      return;
-    }
-
-    if (!primaryExists) {
-      return;
-    }
-
-    let active = true;
-    const fromKey = addDaysToKey(dayKey, -GOAL_LIMITS.streakLookbackDays);
-    const from = startOfZonedDayKey(fromKey, timezone);
-    const to = startOfZonedDayKey(dayKey, timezone);
-
-    sessionManager
-      .listSessionsInRange({ from, to, countedOnly: true })
-      .then(({ sessions: history }) => {
-        if (!active) return;
-        setStreakState({
-          dayKey,
-          totals: dailyTotals(history, timezone),
-        });
-        setListenerError(null);
-      })
-      .catch((error: unknown) => {
-        if (!active) return;
-        setListenerError(
-          error instanceof GoalError
-            ? error
-            : new GoalError("unknown", "Could not load your streak."),
-        );
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [streak, sessionManager, timezone, dayKey, primaryExists, version]);
-
-  const streakForDay = streakState?.dayKey === dayKey ? streakState : null;
-  const streakTotals =
-    streak && primaryExists
-      ? (streakForDay?.totals ?? EMPTY_TOTALS)
-      : EMPTY_TOTALS;
-  const streakLoaded = !streak || !primaryExists || streakForDay !== null;
-
-  useEffect(() => {
-    if (timezone === null || weekStart === null || dayKey === null) {
-      return;
-    }
-
-    let timer: number | null = null;
-
-    const update = () => {
-      setNow(new Date());
-    };
-
-    const schedule = () => {
-      if (timer !== null) {
-        window.clearTimeout(timer);
-      }
-
-      const { end } = periodRange("primary", new Date(), timezone, weekStart);
-      const delay = Math.max(1000, end.getTime() - Date.now() + 1000);
-
-      timer = window.setTimeout(() => {
-        update();
-        schedule();
-      }, delay);
-    };
-
-    const onVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        update();
-      }
-    };
-
-    update();
-    schedule();
-    document.addEventListener("visibilitychange", onVisibilityChange);
-
-    return () => {
-      if (timer !== null) {
-        window.clearTimeout(timer);
-      }
-
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-    };
-  }, [timezone, weekStart, dayKey]);
-
   const retry = useCallback(() => {
     setProfileState(null);
     setGoalsState(null);
     setSessionState(null);
-    setStreakState(null);
     setListenerError(null);
-    setNow(new Date());
     setVersion((current) => current + 1);
   }, []);
 
@@ -394,55 +275,17 @@ export function useGoalProgress({
     (goals ?? []).find((goal) => goal.period === "primary") ?? null;
 
   const primary = useMemo<PrimaryProgress | null>(() => {
-    if (
-      !primaryGoal ||
-      timezone === null ||
-      weekStart === null ||
-      dayKey === null
-    ) {
+    if (!primaryGoal || timezone === null || weekStart === null) {
       return null;
     }
 
-    const progress = goalProgress(
-      primaryGoal,
-      sessions,
-      now,
-      timezone,
-      weekStart,
-    );
-    const todaySpentSec = dailyTotals(sessions, timezone).get(dayKey) ?? 0;
-    const streakResult = streak
-      ? computeStreak({
-          totals: streakTotals,
-          todaySpentSec,
-          targetSec: primaryGoal.targetSec,
-          todayKey: dayKey,
-          lookbackDays: GOAL_LIMITS.streakLookbackDays,
-        })
-      : null;
-
     return {
       goal: primaryGoal,
-      progress,
-      streak: streakResult?.streak ?? null,
-      streakCapped: streakResult?.capped ?? null,
-      todayMet: streakResult?.todayMet ?? null,
+      progress: goalProgress(primaryGoal, sessions, now, timezone, weekStart),
     };
-  }, [
-    primaryGoal,
-    sessions,
-    now,
-    timezone,
-    weekStart,
-    dayKey,
-    streakTotals,
-    streak,
-  ]);
+  }, [primaryGoal, sessions, now, timezone, weekStart]);
 
-  const goalsReady =
-    goals !== null &&
-    (goals.length === 0 || sessionsLoaded) &&
-    (!primaryExists || streakLoaded);
+  const goalsReady = goals !== null && (goals.length === 0 || sessionsLoaded);
   const error = listenerError ?? profileError;
   const status: GoalProgressStatus =
     error !== null

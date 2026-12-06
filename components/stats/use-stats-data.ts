@@ -206,7 +206,7 @@ export function useDashboardData(uid: string | null, timezone: string | null) {
     }
 
     return {
-      sessions: createSessionManager(uid),
+      sessions: createSessionManager(uid, timezone),
       tags: createTagManager(uid),
       categories: createCategoryManager(uid),
       books: createBookManager(uid),

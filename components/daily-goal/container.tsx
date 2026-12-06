@@ -7,11 +7,14 @@ import {
   useGoals,
 } from "@/components/daily-goal/goal-progress-provider";
 import { ProgressBar } from "@/components/progress-bar";
+import { useStreakContext } from "@/components/streak-provider";
 import { formatHoursShort } from "@/lib/format";
+import { STREAK_LIMITS } from "@/lib/streak-utils";
 
 const DailyGoal = () => {
   const pathname = usePathname();
   const { status, primary } = useGoals();
+  const streak = useStreakContext();
 
   if (!isAppRoutePath(pathname)) {
     return null;
@@ -36,6 +39,14 @@ const DailyGoal = () => {
   const valueText = hasGoal
     ? `${formatHoursShort(spentSec)} of ${formatHoursShort(targetSec)}`
     : undefined;
+
+  const streakReady = streak.status === "ready";
+  const streakValue = streak.capped
+    ? `${STREAK_LIMITS.lookbackDays}+`
+    : `${streak.streak}`;
+  const streakLabel = streakReady
+    ? `STREAK ${streakValue}d (GOAL ${streak.settings.targetDays}d)`
+    : "STREAK --";
 
   return (
     <footer className="fixed inset-x-0 bottom-0 grid grid-cols-2 items-center gap-x-4 gap-y-2 bg-slate-950 px-4 py-3 text-xs text-slate-100 md:grid-cols-[1fr_minmax(0,70%)_1fr] md:gap-4 md:px-6">
@@ -69,10 +80,12 @@ const DailyGoal = () => {
           </>
         )}
       </div>
-      {/* TODO(streak manager): replace the placeholder with live streak data. */}
-      <span className="order-2 shrink-0 justify-self-end md:order-none">
-        STREAK 7d (GOAL 30d)
-      </span>
+      <Link
+        href="/goals"
+        className="order-2 shrink-0 justify-self-end whitespace-nowrap uppercase outline-none hover:outline hover:outline-1 hover:outline-offset-2 hover:outline-slate-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-slate-100"
+      >
+        {streakLabel}
+      </Link>
     </footer>
   );
 };

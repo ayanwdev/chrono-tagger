@@ -10,7 +10,7 @@ target:
   - components/streak-provider.tsx (new)
   - lib/goal-utils.ts, lib/managers/goal.ts, lib/hooks/use-goal-progress.ts (remove old streak code)
   - components/daily-goal.tsx (streak span)
-  - app/goals/page.tsx and app/goals/_components/ (streak panel and settings dialog)
+  - app/goals/page.tsx and app/goals/_components/ (streak panel and settings)
   - app/layout.tsx (mount the provider)
   - firestore.rules
 depends-on:

@@ -20,7 +20,7 @@ import {
 import { GoalItemSelect } from "./GoalItemSelect";
 import { lookupName, type GoalLookups } from "./utils";
 
-type GoalFormField = Exclude<GoalErrorField, "streakTargetDays">;
+type GoalFormField = GoalErrorField;
 
 type FieldErrors = Partial<Record<GoalFormField, string>>;
 

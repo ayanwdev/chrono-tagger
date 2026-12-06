@@ -79,14 +79,11 @@ afterAll(async () => {
 });
 
 describe("goals", () => {
-  test("allows the primary goal with empty filters and a streak target", async () => {
+  test("allows the primary goal with empty filters", async () => {
     const db = dbFor(OWNER);
 
     await assertSucceeds(
-      setDoc(
-        doc(db, "users", OWNER, "goals", "primary"),
-        primaryData({ streakTargetDays: 30 }),
-      ),
+      setDoc(doc(db, "users", OWNER, "goals", "primary"), primaryData()),
     );
   });
 
@@ -183,13 +180,19 @@ describe("goals", () => {
     );
   });
 
-  test("denies streakTargetDays on a non-primary goal", async () => {
+  test("denies the removed streakTargetDays field", async () => {
     const db = dbFor(OWNER);
 
     await assertFails(
       setDoc(
         doc(db, "users", OWNER, "goals", STREAK_GOAL),
         goalData({ streakTargetDays: 30 }),
+      ),
+    );
+    await assertFails(
+      setDoc(
+        doc(db, "users", OWNER, "goals", "primary"),
+        primaryData({ streakTargetDays: 30 }),
       ),
     );
   });

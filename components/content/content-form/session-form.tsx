@@ -498,7 +498,7 @@ const SessionForm = ({ open, onClose, session }: SessionFormProps) => {
   );
 
   const manager = useMemo(
-    () => (uid && timezone ? createSessionManager(uid) : null),
+    () => (uid && timezone ? createSessionManager(uid, timezone) : null),
     [uid, timezone],
   );
 

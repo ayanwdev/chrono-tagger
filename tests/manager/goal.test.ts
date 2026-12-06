@@ -204,7 +204,7 @@ beforeAll(async () => {
   manager = goalModule.createGoalManager(OWNER);
   primaryManager = goalModule.createGoalManager(PRIMARY_OWNER);
   capManager = goalModule.createGoalManager(CAP_OWNER);
-  sessionManager = sessionModule.createSessionManager(OWNER);
+  sessionManager = sessionModule.createSessionManager(OWNER, "UTC");
 });
 
 afterAll(async () => {
@@ -314,7 +314,6 @@ describe("goal manager flows", () => {
     const created = await primaryManager.setPrimaryGoal({
       targetSec: 21_600,
       name: "Main",
-      streakTargetDays: 30,
     });
 
     expect(created.id).toBe("primary");
@@ -326,28 +325,23 @@ describe("goal manager flows", () => {
 
     const updated = await primaryManager.setPrimaryGoal({
       targetSec: 28_800,
-      streakTargetDays: 60,
     });
 
     expect(updated.createdAt.getTime()).toBe(firstRead!.createdAt.getTime());
     expect(updated.name).toBe("Main");
-    expect(updated.streakTargetDays).toBe(60);
 
     const cleared = await primaryManager.setPrimaryGoal({
       targetSec: 28_800,
       name: null,
-      streakTargetDays: null,
     });
 
     expect(cleared.name).toBeUndefined();
-    expect(cleared.streakTargetDays).toBeUndefined();
 
     await primaryManager.deleteGoal("primary");
     expect(await primaryManager.getPrimaryGoal()).toBeNull();
 
     const revived = await primaryManager.setPrimaryGoal({
       targetSec: 28_800,
-      streakTargetDays: 60,
     });
 
     expect(revived.id).toBe("primary");

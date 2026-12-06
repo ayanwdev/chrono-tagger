@@ -3,6 +3,7 @@ import { CategoryError } from "@/lib/managers/category";
 import { GoalError } from "@/lib/managers/goal";
 import { ProjectError } from "@/lib/managers/project";
 import { TagError } from "@/lib/managers/tag";
+import { StreakError } from "@/lib/managers/streak";
 
 export const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
 
@@ -49,7 +50,8 @@ export function errorMessage(err: unknown, fallback: string): string {
     err instanceof CategoryError ||
     err instanceof BookError ||
     err instanceof GoalError ||
-    err instanceof ProjectError
+    err instanceof ProjectError ||
+    err instanceof StreakError
   ) {
     return err.message;
   }

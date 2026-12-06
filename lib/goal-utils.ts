@@ -9,14 +9,12 @@ export const GOAL_LIMITS = {
   filterMax: 2,
   nameMax: 32,
   minTargetSec: 60,
-  maxStreakDays: 365,
   maxTargetSec: {
     primary: 86400,
     daily: 86400,
     weekly: 604800,
     monthly: 2678400,
   },
-  streakLookbackDays: 90,
 } as const;
 
 export type GoalProgress = {
@@ -28,12 +26,6 @@ export type GoalProgress = {
   met: boolean;
   start: Date;
   end: Date;
-};
-
-export type StreakResult = {
-  streak: number;
-  capped: boolean;
-  todayMet: boolean;
 };
 
 type SessionFilters = {
@@ -212,59 +204,6 @@ export function goalProgress(
     met: spentSec >= goal.targetSec,
     start,
     end,
-  };
-}
-
-export function dailyTotals(
-  sessions: ProgressSession[],
-  timezone: string,
-): Map<string, number> {
-  const totals = new Map<string, number>();
-
-  for (const session of sessions) {
-    if (!session.counted) {
-      continue;
-    }
-
-    const key = zonedDayKey(session.startedAt, timezone);
-    totals.set(key, (totals.get(key) ?? 0) + session.durationSec);
-  }
-
-  return totals;
-}
-
-export function computeStreak({
-  totals,
-  todaySpentSec,
-  targetSec,
-  todayKey,
-  lookbackDays = GOAL_LIMITS.streakLookbackDays,
-}: {
-  totals: Map<string, number>;
-  todaySpentSec: number;
-  targetSec: number;
-  todayKey: string;
-  lookbackDays?: number;
-}): StreakResult {
-  let run = 0;
-
-  for (let offset = 1; offset <= lookbackDays; offset += 1) {
-    const key = addDaysToKey(todayKey, -offset);
-
-    if ((totals.get(key) ?? 0) < targetSec) {
-      break;
-    }
-
-    run += 1;
-  }
-
-  const todayMet = todaySpentSec >= targetSec;
-  const capped = run >= lookbackDays;
-
-  return {
-    streak: run + (todayMet ? 1 : 0),
-    capped,
-    todayMet,
   };
 }
 

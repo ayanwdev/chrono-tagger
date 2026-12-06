@@ -31,7 +31,6 @@ export type Goal = {
   tagIds: string[];
   categoryIds: string[];
   bookIds: string[];
-  streakTargetDays?: number;
   createdAt: Date;
   modifiedAt: Date;
   deletedAt: Date | null;
@@ -49,7 +48,6 @@ export type GoalInput = {
 export type PrimaryGoalInput = {
   targetSec: number;
   name?: string | null;
-  streakTargetDays?: number | null;
 };
 
 export type GoalPatch = {
@@ -72,13 +70,7 @@ export type GoalErrorCode =
   | "unknown";
 
 export type GoalErrorField =
-  | "period"
-  | "targetSec"
-  | "name"
-  | "tagIds"
-  | "categoryIds"
-  | "bookIds"
-  | "streakTargetDays";
+  "period" | "targetSec" | "name" | "tagIds" | "categoryIds" | "bookIds";
 
 export class GoalError extends Error {
   constructor(
@@ -115,7 +107,6 @@ type GoalState = {
   tagIds: string[];
   categoryIds: string[];
   bookIds: string[];
-  streakTargetDays?: number;
 };
 
 const FILTERS: Record<
@@ -190,10 +181,6 @@ function toGoal(snapshot: DocumentSnapshot): Goal {
     goal.name = data.name;
   }
 
-  if (typeof data.streakTargetDays === "number") {
-    goal.streakTargetDays = data.streakTargetDays;
-  }
-
   return goal;
 }
 
@@ -261,27 +248,6 @@ function normalizeName(value: unknown): string | undefined {
   }
 
   return trimmed;
-}
-
-function normalizeStreakTargetDays(value: unknown): number | undefined {
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-
-  if (
-    typeof value !== "number" ||
-    !Number.isInteger(value) ||
-    value < 1 ||
-    value > GOAL_LIMITS.maxStreakDays
-  ) {
-    throw new GoalError(
-      "validation",
-      `Streak target must be between 1 and ${GOAL_LIMITS.maxStreakDays} days.`,
-      "streakTargetDays",
-    );
-  }
-
-  return value;
 }
 
 function normalizeFilterIds(value: unknown, field: FilterField): string[] {
@@ -417,10 +383,6 @@ function goalWriteData(state: GoalState): DocumentData {
 
   if (state.name !== undefined) {
     data.name = state.name;
-  }
-
-  if (state.streakTargetDays !== undefined) {
-    data.streakTargetDays = state.streakTargetDays;
   }
 
   return data;
@@ -562,11 +524,7 @@ export function createGoalManager(uid: string): GoalManager {
   const setPrimaryGoal = async (input: PrimaryGoalInput): Promise<Goal> => {
     const targetSec = normalizeTargetSec(input?.targetSec, "primary");
     const hasName = input?.name !== undefined;
-    const hasStreakTargetDays = input?.streakTargetDays !== undefined;
     const name = hasName ? normalizeName(input.name) : undefined;
-    const streakTargetDays = hasStreakTargetDays
-      ? normalizeStreakTargetDays(input.streakTargetDays)
-      : undefined;
     const state: GoalState = {
       period: "primary",
       targetSec,
@@ -576,9 +534,6 @@ export function createGoalManager(uid: string): GoalManager {
     };
 
     if (name !== undefined) state.name = name;
-    if (streakTargetDays !== undefined) {
-      state.streakTargetDays = streakTargetDays;
-    }
 
     validateState(state);
 
@@ -619,11 +574,6 @@ export function createGoalManager(uid: string): GoalManager {
         update.name = name === undefined ? deleteField() : name;
       }
 
-      if (hasStreakTargetDays) {
-        update.streakTargetDays =
-          streakTargetDays === undefined ? deleteField() : streakTargetDays;
-      }
-
       await updateDoc(goalRef, update);
 
       const updated: Goal = {
@@ -642,14 +592,6 @@ export function createGoalManager(uid: string): GoalManager {
           delete updated.name;
         } else {
           updated.name = name;
-        }
-      }
-
-      if (hasStreakTargetDays) {
-        if (streakTargetDays === undefined) {
-          delete updated.streakTargetDays;
-        } else {
-          updated.streakTargetDays = streakTargetDays;
         }
       }
 
@@ -820,11 +762,11 @@ export function createGoalManager(uid: string): GoalManager {
  * Security Rules requirements (`users/{uid}/goals/{id}`):
  * - Read/create/update are owner-only; hard delete is denied.
  * - `period`, `targetSec`, the three filter arrays, `createdAt`, `modifiedAt`
- *   and `deletedAt` are required. `name` and `streakTargetDays` are optional.
- * - `primary` is only valid at id `primary`, with `period: "primary"`, empty
- *   filters and an optional `streakTargetDays` in 1..365.
- * - Other goals need a `GOAL_` id, a daily/weekly/monthly period, at least one
- *   filter and no `streakTargetDays`.
+ *   and `deletedAt` are required. `name` is optional.
+ * - `primary` is only valid at id `primary`, with `period: "primary"` and
+ *   empty filters. The streak goal lives in `state/streak`, not here.
+ * - Other goals need a `GOAL_` id and a daily/weekly/monthly period with at
+ *   least one filter.
  * - `targetSec` is 60..86,400 (weekly 604,800, monthly 2,678,400), filters use
  *   `idsOk` with max 2, `modifiedAt == request.time`, and `createdAt` is
  *   unchanged on update.

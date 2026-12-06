@@ -50,7 +50,6 @@ users/{uid}/goals/{id}                    // primary uses the fixed doc id `prim
   tagIds: string[]                                    // max 2, [] when unused
   categoryIds: string[]                               // max 2, [] when unused
   bookIds: string[]                                   // max 2, [] when unused
-  streakTargetDays?: number                           // primary only, 1..365
   createdAt, modifiedAt: serverTimestamp
   deletedAt: timestamp | null
   // no `spent`: computed from counted sessions in the current period
@@ -63,12 +62,28 @@ users/{uid}/state/activeTimer            // exists only while a timer is running
   pausedAt?: timestamp                   // present only while paused (the open pause)
   pauses: { start: timestamp, end: timestamp }[]   // CLOSED pauses only, max 200, [] at start
 
+users/{uid}/days/{YYYY-MM-DD}            // local day in the user's timezone [implemented]
+  totalSec: number                       // counted session seconds credited to this day, 0..604800
+  sessionCount: number                   // counted sessions credited to this day, 0..1000
+  requiredSec: number                    // minSec in force at the last write, 60..86400
+  modifiedAt: serverTimestamp
+  // derived cache: written as values inside the session batches, never deleted
+
+users/{uid}/state/streak                 // may not exist yet; defaults apply [implemented]
+  targetDays: number                     // streak goal in days, 1..365, default 30
+  minSec: number                         // minimum counted seconds for a day to count, 60..86400, default 3600
+  restWeekdays: WeekStart[]              // unique, max 6, default []
+  best: number                           // longest streak reached, never lowered automatically
+  bestEndedOn?: string                   // last day of the record streak, present iff best > 0
+  modifiedAt: serverTimestamp
+
 users/{uid}/sessions/{id}                // id from newId("session") [implemented]
   startedAt, endedAt: timestamp          // UTC
   pauses: { start: timestamp, end: timestamp }[]   // normalized, sorted, non-overlapping, inside [startedAt, endedAt], [] if none
   pausedSec: number                      // derived: floor(sum of pauses in ms / 1000)
   durationSec: number                    // floor((endedAt - startedAt - pausedMs) / 1000), 1..86400
   counted: boolean                       // durationSec >= 60, set on write
+  day: string                            // "YYYY-MM-DD" of startedAt in the timezone at write time
   tagIds: string[]                       // max 2
   categoryIds: string[]                  // snapshot of the tags' categoryId, deduped, max 2
   bookIds: string[]                      // max 4
@@ -86,6 +101,8 @@ users/{uid}/sessions/{id}                // id from newId("session") [implemente
 - Sessions under 60s are always stored but excluded from statistics, goal progress and `spentSec`. This applies to manually added sessions too.
 - Editing or deleting a session recomputes `counted` and applies or reverses the `spentSec` increment as needed, including when it crosses the 60s threshold.
 - Goal progress is the sum of `durationSec` over `counted` sessions in the period, with day and week boundaries derived from `users/{uid}.timezone` and `weekStart`, filtered by tag, category or book.
+- The streak is always derived: a day is met when its `days` doc has `totalSec >= (requiredSec ?? minSec)`. Rest weekdays never break a run, today only ever adds. Only the best record is stored, and `rebuildDays` repairs the day totals from counted sessions.
+- `day` is stored on the session at write time, so a timezone change never reassigns old sessions; `createSessionManager(uid, timezone)` needs the profile timezone.
 - Queries filter `deletedAt == null`. A scheduled function can purge old soft-deleted docs.
 
 **Composite indexes (sessions)**
@@ -97,6 +114,10 @@ users/{uid}/sessions/{id}                // id from newId("session") [implemente
 - `counted` + `projectId` + `startedAt` desc
 
 Goal progress loads `counted` sessions from the earliest period start with the `counted` + `deletedAt` + `startedAt` index and applies tag, category and book filters on the client. No goal-specific index is needed.
+
+**Indexes for streaks**
+
+None. `days` is read with a `documentId()` range, which needs no composite index, and `rebuildDays` reuses the `counted` + `deletedAt` + `startedAt` index. `firestore.indexes.json` is unchanged.
 
 **Security Rules should enforce**
 
