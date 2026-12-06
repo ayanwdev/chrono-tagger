@@ -82,6 +82,8 @@ export default function Stats() {
 
   return (
     <main className={pageClassName}>
+      <h1 className="text-lg uppercase">stats</h1>
+      <p className="mb-3 text-xs text-foreground/60 uppercase">last 365 days</p>
       <StatsTabs uid={uid} timezone={timezone} />
     </main>
   );

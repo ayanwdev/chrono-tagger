@@ -3,48 +3,38 @@
 import { fromZonedTime } from "date-fns-tz";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatDateInTimezone } from "@/lib/format";
-import { createBookManager, type Book } from "@/lib/managers/book";
-import { createCategoryManager, type Category } from "@/lib/managers/category";
+import { addDaysToKey } from "@/lib/goal-utils";
 import { createProjectManager, type Project } from "@/lib/managers/project";
 import { createSessionManager, type Session } from "@/lib/managers/session";
-import { createTagManager, type Tag } from "@/lib/managers/tag";
 
 export const DASHBOARD_DAYS = 30;
-export const UNCATEGORIZED_COLOR = "#71717B";
+/** The heatmap window; must match `streak-heatmap.tsx`. */
+const HEATMAP_DAYS = 365;
 
-const UNCATEGORIZED = "UNCATEGORIZED";
 const UNASSIGNED = "UNASSIGNED";
 const MAX_SESSIONS = 5000;
-
-export type DailyActivity = {
-  date: string;
-  durationSec: number;
-};
-
-export type DistributionSlice = {
-  name: string;
-  durationSec: number;
-  color: string;
-};
 
 export type TopProject = {
   name: string;
   durationSec: number;
-  color: string;
 } | null;
 
 export type DashboardData = {
   totalDurationSec: number;
   dailyAverageSec: number;
   sessionCount: number;
-  dailyActivity: DailyActivity[];
-  categoryDistribution: DistributionSlice[];
-  projectDistribution: DistributionSlice[];
+  /**
+   * Whether any counted session exists anywhere in the heatmap window. The
+   * `days` collection the heatmap reads is only seeded by sessions saved
+   * through the manager, so a pre-streak account can have real activity and an
+   * empty graph. This flag separates that case from a genuinely empty history.
+   */
+  hasActivityInWindow: boolean;
+  /** Distinct local day keys with counted sessions in the dashboard window. */
+  recentActiveDays: string[];
+  rangeStart: string;
+  rangeEnd: string;
   topProject: TopProject;
-  tags: Tag[];
-  categories: Category[];
-  books: Book[];
-  projects: Project[];
   truncated: boolean;
 };
 
@@ -60,139 +50,40 @@ function dateKeysForWindow(timezone: string): string[] {
   });
 }
 
-function addDuration(
-  buckets: Map<string, DistributionSlice>,
-  name: string,
-  color: string,
-  durationSec: number,
-) {
-  const existing = buckets.get(name);
+/** Start of the heatmap window (`today - 364`), matching the streak card. */
+function heatmapWindowStart(timezone: string): Date {
+  const todayKey = formatDateInTimezone(new Date(), timezone);
+  const startKey = addDaysToKey(todayKey, -(HEATMAP_DAYS - 1));
 
-  if (existing) {
-    existing.durationSec += durationSec;
-    return;
-  }
-
-  buckets.set(name, { name, durationSec, color });
+  return fromZonedTime(`${startKey}T00:00:00`, timezone);
 }
 
-function sortSlices(
-  buckets: Map<string, DistributionSlice>,
-): DistributionSlice[] {
-  return [...buckets.values()].sort(
-    (a, b) => b.durationSec - a.durationSec || a.name.localeCompare(b.name),
-  );
-}
-
-function aggregate(
-  sessions: Session[],
-  timezone: string,
-  categories: Category[],
-  projects: Project[],
-): Pick<
-  DashboardData,
-  | "totalDurationSec"
-  | "dailyAverageSec"
-  | "sessionCount"
-  | "dailyActivity"
-  | "categoryDistribution"
-  | "projectDistribution"
-  | "topProject"
-> {
-  const dateKeys = dateKeysForWindow(timezone);
-  const daily = new Map(dateKeys.map((date) => [date, 0]));
-  const categoryById = new Map(
-    categories.map((category) => [category.id, category]),
-  );
+/**
+ * The longest project total in the window. A session with several projects
+ * contributes its full duration to each, which matches how the summary has
+ * always ranked projects.
+ */
+function topProjectFor(sessions: Session[], projects: Project[]): TopProject {
   const projectById = new Map(projects.map((project) => [project.id, project]));
-  const categoryBuckets = new Map<string, DistributionSlice>();
-  const projectBuckets = new Map<string, DistributionSlice>();
-  let totalDurationSec = 0;
+  const totals = new Map<string, number>();
 
   for (const session of sessions) {
-    const date = formatDateInTimezone(session.startedAt, timezone);
+    const ids =
+      session.projectIds.length > 0 ? session.projectIds : [UNASSIGNED];
 
-    if (daily.has(date)) {
-      daily.set(date, (daily.get(date) ?? 0) + session.durationSec);
-    }
+    for (const projectId of new Set(ids)) {
+      const name = projectById.get(projectId)?.name ?? UNASSIGNED;
 
-    totalDurationSec += session.durationSec;
-
-    const sessionCategories = new Map<string, DistributionSlice>();
-
-    for (const categoryId of new Set(session.categoryIds)) {
-      const category = categoryById.get(categoryId);
-
-      sessionCategories.set(category?.name ?? UNCATEGORIZED, {
-        name: category?.name ?? UNCATEGORIZED,
-        color: category?.color || UNCATEGORIZED_COLOR,
-        durationSec: 0,
-      });
-    }
-
-    if (sessionCategories.size === 0) {
-      sessionCategories.set(UNCATEGORIZED, {
-        name: UNCATEGORIZED,
-        color: UNCATEGORIZED_COLOR,
-        durationSec: 0,
-      });
-    }
-
-    for (const category of sessionCategories.values()) {
-      addDuration(
-        categoryBuckets,
-        category.name,
-        category.color,
-        session.durationSec,
-      );
-    }
-
-    const sessionProjects = new Map<string, DistributionSlice>();
-
-    for (const projectId of new Set(session.projectIds)) {
-      const project = projectById.get(projectId);
-
-      sessionProjects.set(project?.name ?? UNASSIGNED, {
-        name: project?.name ?? UNASSIGNED,
-        color: project?.color || UNCATEGORIZED_COLOR,
-        durationSec: 0,
-      });
-    }
-
-    if (sessionProjects.size === 0) {
-      sessionProjects.set(UNASSIGNED, {
-        name: UNASSIGNED,
-        color: UNCATEGORIZED_COLOR,
-        durationSec: 0,
-      });
-    }
-
-    for (const project of sessionProjects.values()) {
-      addDuration(
-        projectBuckets,
-        project.name,
-        project.color,
-        session.durationSec,
-      );
+      totals.set(name, (totals.get(name) ?? 0) + session.durationSec);
     }
   }
 
-  const projectDistribution = sortSlices(projectBuckets);
-  const topProject =
-    projectDistribution.find((project) => project.name !== UNASSIGNED) ?? null;
+  const ranked = [...totals.entries()]
+    .filter(([name]) => name !== UNASSIGNED)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const best = ranked[0];
 
-  return {
-    totalDurationSec,
-    dailyAverageSec: Math.round(totalDurationSec / DASHBOARD_DAYS),
-    sessionCount: sessions.length,
-    dailyActivity: dateKeys.map((date) => ({
-      date,
-      durationSec: daily.get(date) ?? 0,
-    })),
-    categoryDistribution: sortSlices(categoryBuckets),
-    projectDistribution,
-    topProject,
-  };
+  return best ? { name: best[0], durationSec: best[1] } : null;
 }
 
 function errorMessage(err: unknown, fallback: string): string {
@@ -207,9 +98,6 @@ export function useDashboardData(uid: string | null, timezone: string | null) {
 
     return {
       sessions: createSessionManager(uid, timezone),
-      tags: createTagManager(uid),
-      categories: createCategoryManager(uid),
-      books: createBookManager(uid),
       projects: createProjectManager(uid, timezone),
     };
   }, [uid, timezone]);
@@ -234,35 +122,43 @@ export function useDashboardData(uid: string | null, timezone: string | null) {
         const dateKeys = dateKeysForWindow(timezone);
         const startDate = fromZonedTime(`${dateKeys[0]}T00:00:00`, timezone);
 
-        const [sessionResult, tags, categories, books, projects] =
-          await Promise.all([
-            managers.sessions.listSessionsInRange(
-              { from: startDate, countedOnly: true },
-              { maxDocs: MAX_SESSIONS },
-            ),
-            managers.tags.listTags(),
-            managers.categories.listCategories(),
-            managers.books.listBooks(),
-            managers.projects.listProjects({ status: "all", sortBy: "name" }),
-          ]);
+        const [sessionResult, projects, heatmapProbe] = await Promise.all([
+          managers.sessions.listSessionsInRange(
+            { from: startDate, countedOnly: true },
+            { maxDocs: MAX_SESSIONS },
+          ),
+          managers.projects.listProjects({ status: "all", sortBy: "name" }),
+          // One document is enough to know the heatmap window is not empty.
+          managers.sessions.listSessionsInRange(
+            {
+              from: heatmapWindowStart(timezone),
+              countedOnly: true,
+            },
+            { maxDocs: 1 },
+          ),
+        ]);
 
         if (request !== requestId.current) {
           return;
         }
 
-        const aggregates = aggregate(
-          sessionResult.sessions,
-          timezone,
-          categories,
-          projects,
+        const totalDurationSec = sessionResult.sessions.reduce(
+          (sum, session) => sum + session.durationSec,
+          0,
         );
+        const recentActiveDays = [
+          ...new Set(sessionResult.sessions.map((session) => session.day)),
+        ];
 
         setData({
-          ...aggregates,
-          tags,
-          categories,
-          books,
-          projects,
+          totalDurationSec,
+          dailyAverageSec: Math.round(totalDurationSec / DASHBOARD_DAYS),
+          sessionCount: sessionResult.sessions.length,
+          hasActivityInWindow: heatmapProbe.sessions.length > 0,
+          recentActiveDays,
+          rangeStart: dateKeys[0],
+          rangeEnd: dateKeys[dateKeys.length - 1],
+          topProject: topProjectFor(sessionResult.sessions, projects),
           truncated: sessionResult.truncated,
         });
         setLoading(false);

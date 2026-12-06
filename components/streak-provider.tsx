@@ -19,6 +19,7 @@ const EMPTY_STREAK: StreakValue = {
   endedOn: null,
   bestEndedOn: null,
   weekStart: "mon",
+  todayKey: null,
   error: null,
   retry: () => {},
   updateSettings: async () => STREAK_DEFAULTS,

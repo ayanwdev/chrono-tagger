@@ -219,6 +219,9 @@ export function useStreak() {
     endedOn: derived?.endedOn ?? null,
     bestEndedOn: settings?.bestEndedOn ?? null,
     weekStart,
+    // The heatmap needs the same local "today" the streak math uses and cannot
+    // derive it without the profile timezone, so expose the computed key.
+    todayKey,
     error,
     retry,
     updateSettings,

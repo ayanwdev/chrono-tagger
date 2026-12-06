@@ -362,4 +362,29 @@ describe("rebuildDays", () => {
     const after = await readDay("2026-03-10");
     expect(after).toMatchObject({ totalSec: 3_600, sessionCount: 1 });
   });
+
+  test("seeds an account whose sessions predate the days collection", async () => {
+    const { deleteDoc } = await import("@firebase/firestore");
+    const startedAt = new Date("2026-03-22T09:00:00Z");
+    const endedAt = new Date("2026-03-22T10:30:00Z");
+    const created = await sessions.createSession({ startedAt, endedAt });
+
+    // Simulate the pre-streak state: real counted sessions, no day docs at all.
+    await deleteDoc(doc(adminDb, "users", OWNER, "days", "2026-03-22"));
+    expect(await readDay("2026-03-22")).toBeNull();
+
+    const result = await streak.rebuildDays({ fillMissingDay: true });
+
+    expect(result.checked).toBeGreaterThan(0);
+    expect(await readDay("2026-03-22")).toMatchObject({
+      totalSec: 5_400,
+      sessionCount: 1,
+      requiredSec: 3_600,
+    });
+
+    const sessionSnapshot = await getDoc(
+      doc(adminDb, "users", OWNER, "sessions", created.id),
+    );
+    expect(sessionSnapshot.data()?.day).toBe("2026-03-22");
+  });
 });

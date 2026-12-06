@@ -4,8 +4,7 @@ import { cn } from "cn";
 import type { ReactNode } from "react";
 import { ErrorBanner, LoadingText } from "@/components/ui";
 import { formatDuration } from "@/lib/format";
-import { ActivityChart } from "./charts/activity-chart";
-import { DistributionChart } from "./charts/distribution-chart";
+import { StreakHeatmap } from "./streak-heatmap";
 import { useDashboardData, type DashboardData } from "./use-stats-data";
 
 function SummaryCard({
@@ -57,8 +56,6 @@ function ChartPanel({
 
 function DashboardContent({ data }: { data: DashboardData }) {
   const topProject = data.topProject;
-  const rangeStart = data.dailyActivity[0]?.date;
-  const rangeEnd = data.dailyActivity[data.dailyActivity.length - 1]?.date;
 
   return (
     <div className="flex flex-col gap-3">
@@ -72,9 +69,7 @@ function DashboardContent({ data }: { data: DashboardData }) {
         <SummaryCard
           label="total time (30d)"
           value={formatDuration(data.totalDurationSec)}
-          detail={
-            rangeStart && rangeEnd ? `${rangeStart} — ${rangeEnd}` : undefined
-          }
+          detail={`${data.rangeStart} — ${data.rangeEnd}`}
         />
         <SummaryCard
           label="daily average"
@@ -97,22 +92,6 @@ function DashboardContent({ data }: { data: DashboardData }) {
           compact
         />
       </div>
-
-      <ChartPanel title="activity (last 30 days)">
-        <ActivityChart data={data.dailyActivity} />
-      </ChartPanel>
-
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <ChartPanel title="category distribution">
-          <DistributionChart
-            data={data.categoryDistribution}
-            label="Category"
-          />
-        </ChartPanel>
-        <ChartPanel title="project distribution">
-          <DistributionChart data={data.projectDistribution} label="Project" />
-        </ChartPanel>
-      </div>
     </div>
   );
 }
@@ -127,12 +106,19 @@ export function StatsDashboard({
   const { data, loading, error, reload } = useDashboardData(uid, timezone);
 
   return (
-    <>
+    <div className="flex flex-col gap-3">
       {loading ? <LoadingText /> : null}
       {!loading && error ? (
         <ErrorBanner message={error} onRetry={reload} />
       ) : null}
       {!loading && !error && data ? <DashboardContent data={data} /> : null}
-    </>
+
+      <ChartPanel title="streak (last 365 days)">
+        <StreakHeatmap
+          hasActivityInWindow={data?.hasActivityInWindow ?? null}
+          recentActiveDays={data?.recentActiveDays ?? null}
+        />
+      </ChartPanel>
+    </div>
   );
 }
